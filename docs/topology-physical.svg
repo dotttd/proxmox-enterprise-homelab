@@ -1,307 +1,343 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" width="1440" height="860">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 880" width="1440" height="880">
   <defs>
-    <pattern id="grid-minor" width="20" height="20" patternUnits="userSpaceOnUse">
-      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#eef2f6" stroke-width="0.8" />
-    </pattern>
-    <pattern id="grid-major" width="100" height="100" patternUnits="userSpaceOnUse">
-      <rect width="100" height="100" fill="url(#grid-minor)" />
-      <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#e2e8f0" stroke-width="1.1" />
+    <!-- Neo-Brutalist Dot Paper Grid -->
+    <pattern id="dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.15" fill="#cbc4b8" />
     </pattern>
 
-    <!-- Markers -->
-    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+    <!-- Bold Sharp Arrows -->
+    <marker id="arr-amber" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 6 L 0 11 z" fill="#b45309" stroke="#111111" stroke-width="1" />
     </marker>
-    <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7e22ce" />
+    <marker id="arr-purple" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 6 L 0 11 z" fill="#6d28d9" stroke="#111111" stroke-width="1" />
     </marker>
-    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669" />
+    <marker id="arr-green" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 6 L 0 11 z" fill="#047857" stroke="#111111" stroke-width="1" />
     </marker>
-    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7" />
+    <marker id="arr-blue" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 6 L 0 11 z" fill="#1d4ed8" stroke="#111111" stroke-width="1" />
     </marker>
 
-    <!-- Light Theme Vector Icons (24x24) -->
-    <!-- Cloud / ISP -->
+    <!-- Neo-Brutalist Bold Vector Icons (22x22, solid #111111 stroke) -->
     <g id="ico-cloud">
-      <path d="M6.5 19h11a4.5 4.5 0 0 0 .9-8.9A5.5 5.5 0 0 0 7.7 8.4 4 4 0 0 0 6.5 19z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M5.5 18h11a4 4 0 0 0 .8-7.9A5 5 0 0 0 6.8 8.2 3.8 3.8 0 0 0 5.5 18z" fill="#7dd3fc" stroke="#111111" stroke-width="2" stroke-linejoin="round"/>
     </g>
-    <!-- Router -->
-    <g id="ico-router">
-      <rect x="2" y="7" width="20" height="10" rx="2" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.8"/>
-      <line x1="6" y1="3" x2="6" y2="7" stroke="#7e22ce" stroke-width="1.8" stroke-linecap="round"/>
-      <line x1="18" y1="3" x2="18" y2="7" stroke="#7e22ce" stroke-width="1.8" stroke-linecap="round"/>
-      <circle cx="6.5" cy="12" r="1.2" fill="#059669"/>
-      <circle cx="10.5" cy="12" r="1.2" fill="#059669"/>
-      <line x1="14" y1="12" x2="18.5" y2="12" stroke="#6b21a8" stroke-width="1.8" stroke-linecap="round"/>
-    </g>
-    <!-- Switch -->
     <g id="ico-switch">
-      <rect x="2" y="6" width="20" height="12" rx="2" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
-      <path d="M6 10h6M10 8l2 2-2 2M18 14h-6M14 12l-2 2 2 2" fill="none" stroke="#b45309" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="2" y="5" width="18" height="12" fill="#ffe066" stroke="#111111" stroke-width="2"/>
+      <path d="M5.5 9h6M9.5 7l2 2-2 2M16.5 13h-6M12.5 11l-2 2 2 2" fill="none" stroke="#111111" stroke-width="1.8" stroke-linecap="square"/>
     </g>
-    <!-- Laptop -->
+    <g id="ico-router">
+      <rect x="2" y="7" width="18" height="10" fill="#c4b5fd" stroke="#111111" stroke-width="2"/>
+      <line x1="6" y1="2.5" x2="6" y2="7" stroke="#111111" stroke-width="2"/>
+      <line x1="16" y1="2.5" x2="16" y2="7" stroke="#111111" stroke-width="2"/>
+      <rect x="5" y="10.5" width="2.5" height="2.5" fill="#111111"/>
+      <rect x="9.5" y="10.5" width="2.5" height="2.5" fill="#111111"/>
+      <line x1="14" y1="12" x2="17.5" y2="12" stroke="#111111" stroke-width="2"/>
+    </g>
     <g id="ico-laptop">
-      <rect x="4" y="4" width="16" height="11" rx="1.5" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
-      <path d="M2 18h20l-1.5-2.5h-17z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="3.5" y="3.5" width="15" height="10.5" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+      <path d="M1.5 17.5h19l-1.5-3.5h-16z" fill="#93c5fd" stroke="#111111" stroke-width="2" stroke-linejoin="miter"/>
     </g>
-    <!-- Tower / PC-Ops -->
     <g id="ico-server">
-      <rect x="5" y="2.5" width="14" height="19" rx="2" fill="#ffffff" stroke="#0d9488" stroke-width="1.8"/>
-      <line x1="8" y1="7" x2="16" y2="7" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round"/>
-      <line x1="8" y1="11" x2="16" y2="11" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round"/>
-      <circle cx="12" cy="17" r="1.4" fill="#059669"/>
+      <rect x="4.5" y="2" width="13" height="18" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+      <line x1="7.5" y1="6.5" x2="14.5" y2="6.5" stroke="#111111" stroke-width="2"/>
+      <line x1="7.5" y1="10.5" x2="14.5" y2="10.5" stroke="#111111" stroke-width="2"/>
+      <rect x="9.5" y="14.5" width="3" height="3" fill="#6ee7b7" stroke="#111111" stroke-width="1.5"/>
     </g>
-    <!-- VMware / Layers -->
     <g id="ico-vm">
-      <rect x="3" y="3" width="12" height="12" rx="2" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
-      <rect x="9" y="9" width="12" height="12" rx="2" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+      <rect x="2.5" y="2.5" width="11" height="11" fill="#93c5fd" stroke="#111111" stroke-width="1.8"/>
+      <rect x="8.5" y="8.5" width="11" height="11" fill="#6ee7b7" stroke="#111111" stroke-width="1.8"/>
     </g>
-    <!-- Shield -->
     <g id="ico-shield">
-      <path d="M12 2.5L4.5 5.8v5.5c0 5 3.2 9.4 7.5 10.7 4.3-1.3 7.5-5.7 7.5-10.7V5.8L12 2.5z" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/>
-      <path d="M9 9l6 6M15 9l-6 6" stroke="#be123c" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M11 2L4 5v5.5c0 4.6 3 8.5 7 9.8 4-1.3 7-5.2 7-9.8V5L11 2z" fill="#fb7185" stroke="#111111" stroke-width="2" stroke-linejoin="miter"/>
+      <path d="M8 8.5l6 6M14 8.5l-6 6" stroke="#111111" stroke-width="2.2"/>
     </g>
 
     <style>
-      .sans { font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; }
-      .mono { font-family: 'Consolas', 'JetBrains Mono', monospace; }
-      .title { font-size: 19px; font-weight: 700; fill: #0f172a; letter-spacing: 0.7px; }
-      .subtitle { font-size: 11.5px; fill: #475569; }
-      .zone-hdr { font-size: 12px; font-weight: 700; letter-spacing: 0.8px; }
-      .card-title { font-size: 13px; font-weight: 700; fill: #0f172a; }
-      .txt { font-size: 11px; fill: #1e293b; }
-      .dim { font-size: 10px; fill: #475569; }
-      .pill { font-size: 10px; font-weight: 700; }
+      .sans { font-family: 'Segoe UI', 'Arial', sans-serif; }
+      .mono { font-family: 'Consolas', 'Courier New', monospace; }
+      .title { font-size: 20px; font-weight: 900; fill: #111111; letter-spacing: 0.6px; }
+      .subtitle { font-size: 11.5px; font-weight: 700; fill: #3f3f46; }
+      .sheet-num { font-size: 22px; font-weight: 900; fill: #111111; }
+      .zone-hdr { font-size: 12.5px; font-weight: 900; fill: #111111; letter-spacing: 0.7px; }
+      .card-title { font-size: 13px; font-weight: 900; fill: #111111; }
+      .txt { font-size: 11px; font-weight: 700; fill: #111111; }
+      .dim { font-size: 10.5px; font-weight: 600; fill: #27272a; }
+      .pill { font-size: 10.5px; font-weight: 800; fill: #111111; }
+      .wire { font-size: 10.5px; font-weight: 900; fill: #111111; }
     </style>
   </defs>
 
-  <!-- Light Canvas Background -->
-  <rect width="1440" height="860" fill="#f8fafc" />
-  <rect width="1440" height="860" fill="url(#grid-major)" />
+  <!-- Warm Paper Canvas -->
+  <rect width="1440" height="880" fill="#f4f1ea" />
+  <rect width="1440" height="880" fill="url(#dot-grid)" />
 
-  <!-- ================= HEADER ================= -->
-  <rect x="24" y="16" width="1392" height="56" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
-  <rect x="24" y="16" width="6" height="56" rx="2" fill="#d97706" />
-  <text x="44" y="41" class="sans title">TOPOLOGY 1 // PHYSICAL, OFFICE LAN &amp; VIRTUALIZATION ARCHITECTURE</text>
-  <text x="44" y="59" class="sans subtitle">Koneksi Jaringan Kantor (LAN / Wi-Fi)  ·  Isolasi MikroTik Edge  ·  Layer VMware Workstation pada Host Fisik</text>
+  <!-- ================= HEADER BAR ================= -->
+  <rect x="33" y="25" width="1384" height="62" fill="#111111" />
+  <rect x="28" y="20" width="1384" height="62" fill="#ffffff" stroke="#111111" stroke-width="2.5" />
+  <rect x="28" y="20" width="58" height="62" fill="#ffe066" stroke="#111111" stroke-width="2.5" />
+  <text x="57" y="59" text-anchor="middle" class="mono sheet-num">01</text>
 
-  <rect x="1152" y="29" width="120" height="30" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.1" />
-  <text x="1212" y="48" text-anchor="middle" class="mono pill" fill="#92400e">WAN: 172.28.1.249</text>
-  <rect x="1282" y="29" width="120" height="30" rx="4" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.1" />
-  <text x="1342" y="48" text-anchor="middle" class="mono pill" fill="#6b21a8">LAN: 10.10.10.0/24</text>
+  <text x="102" y="47" class="sans title">PHYSICAL, OFFICE LAN &amp; VIRTUALIZATION STACK</text>
+  <text x="102" y="67" class="mono subtitle">Office Network Boundary  /  MikroTik Edge Isolation  /  VMware Workstation Host Layers</text>
 
-  <!-- ================= ZONE 1: OFFICE LAN (LEFT: x=24..532) ================= -->
-  <rect x="24" y="88" width="508" height="676" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6" />
-  <rect x="24" y="88" width="508" height="32" rx="8" fill="#fef3c7" />
-  <line x1="24" y1="120" x2="532" y2="120" stroke="#d97706" stroke-width="1" stroke-opacity="0.4" />
-  <text x="40" y="109" class="mono zone-hdr" fill="#92400e">OFFICE CORPORATE NETWORK (172.28.1.0/24)</text>
+  <!-- Header Badges -->
+  <rect x="1081" y="38" width="150" height="30" fill="#111111" />
+  <rect x="1078" y="35" width="150" height="30" fill="#ffe066" stroke="#111111" stroke-width="2" />
+  <text x="1153" y="54" text-anchor="middle" class="mono pill">EDGE: RB941-2nD</text>
 
-  <!-- ISP + MikroTik Utama + Aruba Switch -->
-  <rect x="44" y="136" width="136" height="68" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="1.3" />
-  <use href="#ico-cloud" x="54" y="157" />
-  <text x="90" y="164" class="sans card-title">ISP</text>
-  <text x="90" y="182" class="mono dim">Internet</text>
+  <rect x="1245" y="38" width="152" height="30" fill="#111111" />
+  <rect x="1242" y="35" width="152" height="30" fill="#c4b5fd" stroke="#111111" stroke-width="2" />
+  <text x="1318" y="54" text-anchor="middle" class="mono pill">MGMT: 10.10.10.0/24</text>
 
-  <line x1="180" y1="170" x2="212" y2="170" stroke="#d97706" stroke-width="2.2" marker-end="url(#arr-amber)" />
+  <!-- ================= ZONE 1: OFFICE NETWORK (x=28..524, y=104..780) ================= -->
+  <rect x="34" y="110" width="496" height="676" fill="#111111" />
+  <rect x="28" y="104" width="496" height="676" fill="#fffdf2" stroke="#111111" stroke-width="2.5" />
+  <rect x="28" y="104" width="496" height="36" fill="#ffe066" stroke="#111111" stroke-width="2.5" />
+  <text x="44" y="127" class="mono zone-hdr">OFFICE NETWORK (UNTRUSTED BOUNDARY)</text>
 
-  <rect x="218" y="136" width="298" height="68" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.3" />
-  <use href="#ico-switch" x="230" y="156" />
-  <text x="266" y="159" class="sans card-title">MikroTik Utama + Switch Aruba</text>
-  <text x="266" y="177" class="mono txt" fill="#b45309">Gateway: 172.28.1.1/24 (LAN &amp; Wi-Fi)</text>
-  <text x="266" y="193" class="mono dim">Static Lease: 172.28.1.249 -&gt; Lab</text>
+  <!-- ISP Card -->
+  <rect x="49" y="159" width="128" height="66" fill="#111111" />
+  <rect x="46" y="156" width="128" height="66" fill="#ffffff" stroke="#111111" stroke-width="2" />
+  <use href="#ico-cloud" x="56" y="177" />
+  <text x="90" y="185" class="sans card-title">ISP</text>
+  <text x="90" y="203" class="mono dim">Internet</text>
 
-  <!-- Clean Dedicated Left-Side Office LAN Trunk -->
-  <path d="M 260 204 L 260 220 L 42 220 L 42 572" fill="none" stroke="#d97706" stroke-width="2.2" />
-  <path d="M 42 336 L 64 336" fill="none" stroke="#0284c7" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arr-cyan)" />
-  <path d="M 42 572 L 64 572" fill="none" stroke="#d97706" stroke-width="2.2" marker-end="url(#arr-amber)" />
+  <line x1="174" y1="189" x2="202" y2="189" stroke="#111111" stroke-width="2.6" marker-end="url(#arr-amber)" />
 
-  <!-- Laptop 1 Card (Admin Workstation) -->
-  <rect x="68" y="238" width="448" height="196" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
-  <rect x="68" y="238" width="448" height="32" rx="6" fill="#e0f2fe" />
-  <use href="#ico-laptop" x="80" y="242" />
-  <text x="114" y="259" class="sans card-title">LAPTOP 1 · Admin Workstation</text>
-  <text x="502" y="259" text-anchor="end" class="mono pill" fill="#0369a1">Wi-Fi: 172.28.1.6</text>
+  <!-- MikroTik Utama + Switch Aruba -->
+  <rect x="209" y="159" width="298" height="66" fill="#111111" />
+  <rect x="206" y="156" width="298" height="66" fill="#ffffff" stroke="#111111" stroke-width="2" />
+  <use href="#ico-switch" x="218" y="176" />
+  <text x="252" y="179" class="sans card-title">MikroTik Utama + Aruba Switch</text>
+  <text x="252" y="197" class="mono txt">Office Gateway (LAN &amp; Wi-Fi)</text>
+  <text x="252" y="212" class="mono dim">Static Lease -&gt; MikroTik-Lab</text>
 
-  <!-- Virtualization Stack inside Laptop 1 -->
-  <rect x="84" y="282" width="416" height="36" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
-  <text x="96" y="304" class="mono txt"><tspan fill="#64748b">Host OS:</tspan> Windows 11 Pro · <tspan fill="#047857" font-weight="700">WG wg0 (10.10.99.10)</tspan></text>
+  <!-- Clean Left Trunk from Aruba to Laptop 1 & PC-Ops -->
+  <path d="M 262 222 L 262 236 L 44 236 L 44 584" fill="none" stroke="#111111" stroke-width="2.6" />
+  <path d="M 44 344 L 64 344" fill="none" stroke="#1d4ed8" stroke-width="2.6" stroke-dasharray="5,3" marker-end="url(#arr-blue)" />
+  <path d="M 44 584 L 64 584" fill="none" stroke="#b45309" stroke-width="2.6" marker-end="url(#arr-amber)" />
 
-  <rect x="84" y="326" width="416" height="52" rx="4" fill="#f0f9ff" stroke="#38bdf8" stroke-width="1.1" />
-  <use href="#ico-vm" x="94" y="340" />
-  <text x="128" y="346" class="mono pill" fill="#0369a1">Virtualization: WSL2 (Ubuntu Linux)</text>
-  <text x="128" y="365" class="mono dim" fill="#334155">Terraform v1.17.2 · Ansible 2.20.1 · Git · SSH</text>
+  <!-- LAPTOP 1 CARD -->
+  <rect x="72" y="250" width="436" height="196" fill="#111111" />
+  <rect x="68" y="246" width="436" height="196" fill="#ffffff" stroke="#111111" stroke-width="2.2" />
+  <rect x="68" y="246" width="436" height="34" fill="#93c5fd" stroke="#111111" stroke-width="2.2" />
+  <use href="#ico-laptop" x="78" y="252" />
+  <text x="110" y="268" class="sans card-title">LAPTOP 1 · ADMIN WORKSTATION</text>
+  <rect x="410" y="253" width="84" height="20" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
+  <text x="452" y="267" text-anchor="middle" class="mono pill">Office Wi-Fi</text>
 
-  <rect x="84" y="386" width="416" height="34" rx="4" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1" />
-  <text x="292" y="407" text-anchor="middle" class="mono pill" fill="#0c4a6e">Win NRPT (.lab.internal -&gt; 10.10.20.10) | Step-CA Trusted</text>
+  <rect x="82" y="292" width="408" height="34" fill="#f8fafc" stroke="#111111" stroke-width="1.6" />
+  <text x="94" y="313" class="mono txt">Host OS: Windows 11 Pro · wg0 10.10.99.10</text>
 
-  <!-- PC-Ops Card -->
-  <rect x="68" y="460" width="448" height="222" rx="6" fill="#ffffff" stroke="#0d9488" stroke-width="1.5" />
-  <rect x="68" y="460" width="448" height="32" rx="6" fill="#ccfbf1" />
-  <use href="#ico-server" x="80" y="464" />
-  <text x="114" y="481" class="sans card-title">PC-OPS · Out-of-Band &amp; Offsite</text>
-  <text x="502" y="481" text-anchor="end" class="mono pill" fill="#115e59">Office LAN Ethernet</text>
+  <rect x="82" y="334" width="408" height="50" fill="#eff6ff" stroke="#111111" stroke-width="1.6" />
+  <use href="#ico-vm" x="92" y="348" />
+  <text x="124" y="355" class="mono txt">Virtualization: WSL2 (Ubuntu Linux)</text>
+  <text x="124" y="373" class="mono dim">Terraform v1.17.2 · Ansible 2.20.1 · Git · SSH</text>
 
-  <!-- Virtualization Stack inside PC-Ops -->
-  <rect x="84" y="504" width="416" height="34" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
-  <text x="96" y="525" class="mono txt"><tspan fill="#64748b">Host OS:</tspan> Windows 10 Workstation</text>
+  <rect x="82" y="392" width="408" height="36" fill="#e0f2fe" stroke="#111111" stroke-width="1.6" />
+  <text x="286" y="414" text-anchor="middle" class="mono pill">Win NRPT (.lab.internal -&gt; 10.10.20.10) | Step-CA Root</text>
 
-  <rect x="84" y="546" width="416" height="46" rx="4" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.1" />
-  <use href="#ico-vm" x="94" y="557" />
-  <text x="128" y="565" class="mono pill" fill="#0f766e">Hypervisor: VMware Workstation 15 (NAT)</text>
-  <text x="128" y="582" class="mono dim" fill="#334155">Virtual Switch: VMnet8 NAT -&gt; Outbound Office LAN</text>
+  <!-- PC-OPS CARD -->
+  <rect x="72" y="468" width="436" height="222" fill="#111111" />
+  <rect x="68" y="464" width="436" height="222" fill="#ffffff" stroke="#111111" stroke-width="2.2" />
+  <rect x="68" y="464" width="436" height="34" fill="#6ee7b7" stroke="#111111" stroke-width="2.2" />
+  <use href="#ico-server" x="78" y="470" />
+  <text x="110" y="486" class="sans card-title">PC-OPS · OUT-OF-BAND &amp; OFFSITE</text>
+  <rect x="410" y="471" width="84" height="20" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
+  <text x="452" y="485" text-anchor="middle" class="mono pill">Office LAN</text>
 
-  <rect x="84" y="600" width="416" height="68" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2" />
-  <text x="96" y="620" class="mono pill" fill="#065f46">Guest VM: Debian 12 (PC-Ops) · wg0: 10.10.99.3/32</text>
-  <text x="96" y="639" class="mono dim" fill="#064e3b">· corosync-qnetd :5403/tcp (QDevice Vote #3)</text>
-  <text x="96" y="655" class="mono dim" fill="#064e3b">· Uptime Kuma (:3001) + Offsite (/backups/pve-offsite/)</text>
+  <rect x="82" y="510" width="408" height="32" fill="#f8fafc" stroke="#111111" stroke-width="1.6" />
+  <text x="94" y="530" class="mono txt">Host OS: Windows 10 Workstation</text>
 
-  <rect x="68" y="700" width="448" height="48" rx="5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1" />
-  <text x="292" y="720" text-anchor="middle" class="mono pill" fill="#92400e">Aruba Switch -&gt; Laptop 1 (Wi-Fi) &amp; PC-Ops (LAN)</text>
-  <text x="292" y="736" text-anchor="middle" class="mono dim" fill="#78350f">Akses Lab hanya via WireGuard Tunnel (:51820/udp)</text>
+  <rect x="82" y="550" width="408" height="46" fill="#f0fdfa" stroke="#111111" stroke-width="1.6" />
+  <use href="#ico-vm" x="92" y="562" />
+  <text x="124" y="569" class="mono txt">Hypervisor: VMware Workstation 15 (NAT)</text>
+  <text x="124" y="586" class="mono dim">Virtual Switch: VMnet8 NAT -&gt; Outbound Office LAN</text>
 
+  <rect x="82" y="604" width="408" height="68" fill="#ecfdf5" stroke="#111111" stroke-width="1.8" />
+  <text x="94" y="623" class="mono txt">Guest VM: Debian 12 (PC-Ops) · wg0 10.10.99.3/32</text>
+  <text x="94" y="642" class="mono dim">- corosync-qnetd :5403/tcp (QDevice Vote #3)</text>
+  <text x="94" y="658" class="mono dim">- Uptime Kuma (:3001) + Offsite (/backups/pve-offsite/)</text>
 
-  <!-- ================= ZONE 2: MIKROTIK EDGE & FIREWALL BOUNDARY (x=602..868) ================= -->
-  <path d="M 516 170 L 598 170" fill="none" stroke="#d97706" stroke-width="2.5" marker-end="url(#arr-amber)" />
-  <rect x="538" y="148" width="54" height="17" rx="3" fill="#ffffff" stroke="#d97706" stroke-width="1" />
-  <text x="565" y="160" text-anchor="middle" class="mono pill" fill="#b45309">ether1</text>
-
-  <!-- WireGuard Tunnel -->
-  <path d="M 516 300 L 566 300 L 566 245 L 598 245" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arr-green)" />
-  <path d="M 516 634 L 566 634 L 566 245" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="5,3" />
-  <rect x="538" y="425" width="56" height="32" rx="3" fill="#ffffff" stroke="#059669" stroke-width="1" />
-  <text x="566" y="439" text-anchor="middle" class="mono pill" fill="#047857">WG</text>
-  <text x="566" y="451" text-anchor="middle" class="mono dim" fill="#059669">:51820</text>
-
-  <!-- MikroTik Box -->
-  <rect x="602" y="128" width="266" height="532" rx="8" fill="#ffffff" stroke="#7e22ce" stroke-width="1.6" />
-  <rect x="602" y="128" width="266" height="44" rx="8" fill="#f3e8ff" />
-  <use href="#ico-router" x="614" y="138" />
-  <text x="646" y="148" class="sans card-title">MikroTik-Lab</text>
-  <text x="646" y="164" class="mono dim" fill="#6b21a8">RB941-2nD · RouterOS 6.49</text>
-
-  <!-- Port List inside MikroTik -->
-  <rect x="616" y="186" width="238" height="72" rx="5" fill="#fffbeb" stroke="#d97706" stroke-width="1.1" />
-  <text x="626" y="205" class="mono pill" fill="#b45309">ether1 (WAN Uplink)</text>
-  <text x="626" y="223" class="mono txt">IP: 172.28.1.249/24</text>
-  <text x="626" y="241" class="mono dim">NAT Masq + DSTNAT :51820</text>
-
-  <rect x="616" y="272" width="238" height="78" rx="5" fill="#fff1f2" stroke="#e11d48" stroke-width="1.3" />
-  <use href="#ico-shield" x="624" y="295" />
-  <text x="656" y="294" class="mono pill" fill="#be123c">FIREWALL ISOLATION</text>
-  <text x="656" y="313" class="mono dim" fill="#9f1239">DROP Lab -&gt; Office LAN</text>
-  <text x="656" y="329" class="mono dim" fill="#9f1239">(10/8, 172.16/12, 192.168/16)</text>
-
-  <rect x="616" y="366" width="238" height="62" rx="5" fill="#faf5ff" stroke="#a855f7" stroke-width="1.1" />
-  <text x="626" y="386" class="mono pill" fill="#6b21a8">vlan10-mgmt (Gateway)</text>
-  <text x="626" y="405" class="mono txt">10.10.10.1/24 · DHCP .51-.100</text>
-
-  <rect x="616" y="442" width="238" height="58" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
-  <text x="626" y="462" class="mono pill" fill="#1e293b">ether2 · Access VLAN 10</text>
-  <text x="626" y="481" class="mono dim">Direct Admin Cable (Laptop 1)</text>
-
-  <rect x="616" y="514" width="238" height="60" rx="5" fill="#faf5ff" stroke="#9333ea" stroke-width="1.1" />
-  <text x="626" y="534" class="mono pill" fill="#6b21a8">ether3 · Hybrid pvid=10</text>
-  <text x="626" y="553" class="mono dim">Uplink LAN Laptop 2 (pve-01)</text>
-
-  <rect x="616" y="588" width="238" height="60" rx="5" fill="#faf5ff" stroke="#9333ea" stroke-width="1.1" />
-  <text x="626" y="608" class="mono pill" fill="#6b21a8">ether4 · Hybrid pvid=10</text>
-  <text x="626" y="627" class="mono dim">Uplink LAN Laptop 3 (pve-02)</text>
-
-  <!-- Note below MikroTik -->
-  <rect x="602" y="676" width="266" height="88" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
-  <text x="616" y="698" class="mono pill" fill="#6b21a8">WHY HYBRID pvid=10?</text>
-  <text x="616" y="717" class="mono dim">Driver NIC Win11 + VMware Bridged</text>
-  <text x="616" y="733" class="mono dim">men-strip tag 802.1Q, maka MGMT</text>
-  <text x="616" y="749" class="mono dim">pakai Untagged pvid=10 + SDN VXLAN.</text>
+  <!-- Bottom Office Note Strip -->
+  <rect x="71" y="709" width="436" height="52" fill="#111111" />
+  <rect x="68" y="706" width="436" height="52" fill="#ffe066" stroke="#111111" stroke-width="2" />
+  <text x="286" y="727" text-anchor="middle" class="mono pill">Aruba Switch -&gt; Laptop 1 (Wi-Fi) &amp; PC-Ops (Ethernet)</text>
+  <text x="286" y="745" text-anchor="middle" class="mono dim">Lab access exclusively through WireGuard UDP :51820</text>
 
 
-  <!-- ================= ZONE 3: PHYSICAL LAPTOPS + VMWARE HYPERVISOR STACK (x=924..1416) ================= -->
-  <rect x="924" y="88" width="492" height="676" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6" />
-  <rect x="924" y="88" width="492" height="32" rx="8" fill="#e0e7ff" />
-  <line x1="924" y1="120" x2="1416" y2="120" stroke="#4f46e5" stroke-width="1" stroke-opacity="0.4" />
-  <text x="940" y="109" class="mono zone-hdr" fill="#3730a3">HYPERVISOR HOSTS (VMWARE WORKSTATION)</text>
+  <!-- ================= WIRES: OFFICE -> MIKROTIK ================= -->
+  <path d="M 504 189 L 588 189" fill="none" stroke="#b45309" stroke-width="3" marker-end="url(#arr-amber)" />
+  <rect x="531" y="164" width="54" height="20" fill="#111111" />
+  <rect x="529" y="162" width="54" height="20" fill="#ffe066" stroke="#111111" stroke-width="1.8" />
+  <text x="556" y="176" text-anchor="middle" class="mono wire">ether1</text>
 
-  <!-- Cables from MikroTik ether3 & ether4 -->
-  <path d="M 868 544 L 900 544 L 900 280 L 940 280" fill="none" stroke="#7e22ce" stroke-width="2.4" marker-end="url(#arr-purple)" />
-  <path d="M 868 618 L 940 618" fill="none" stroke="#7e22ce" stroke-width="2.4" marker-end="url(#arr-purple)" />
+  <!-- WireGuard Tunnel Lines -->
+  <path d="M 504 309 L 558 309 L 558 242 L 588 242" fill="none" stroke="#047857" stroke-width="2.6" stroke-dasharray="6,4" marker-end="url(#arr-green)" />
+  <path d="M 504 638 L 558 638 L 558 242" fill="none" stroke="#047857" stroke-width="2.6" stroke-dasharray="6,4" />
+  <rect x="530" y="432" width="58" height="36" fill="#111111" />
+  <rect x="528" y="430" width="58" height="36" fill="#6ee7b7" stroke="#111111" stroke-width="2" />
+  <text x="557" y="445" text-anchor="middle" class="mono wire">WG</text>
+  <text x="557" y="459" text-anchor="middle" class="mono pill">:51820</text>
 
-  <rect x="875" y="268" width="56" height="17" rx="3" fill="#ffffff" stroke="#7e22ce" stroke-width="1" />
-  <text x="903" y="280" text-anchor="middle" class="mono pill" fill="#6b21a8">eth3</text>
 
-  <rect x="875" y="609" width="56" height="17" rx="3" fill="#ffffff" stroke="#7e22ce" stroke-width="1" />
-  <text x="903" y="621" text-anchor="middle" class="mono pill" fill="#6b21a8">eth4</text>
+  <!-- ================= ZONE 2: MIKROTIK-LAB EDGE (x=592..866, y=104..780) ================= -->
+  <rect x="598" y="110" width="274" height="676" fill="#111111" />
+  <rect x="592" y="104" width="274" height="676" fill="#f7f5ff" stroke="#111111" stroke-width="2.5" />
+  <rect x="592" y="104" width="274" height="50" fill="#c4b5fd" stroke="#111111" stroke-width="2.5" />
+  <use href="#ico-router" x="604" y="118" />
+  <text x="636" y="126" class="sans card-title">MIKROTIK-LAB EDGE</text>
+  <text x="636" y="143" class="mono dim">RB941-2nD · RouterOS 6.49.18</text>
+
+  <!-- 1. ether1 WAN -->
+  <rect x="611" y="173" width="242" height="76" fill="#111111" />
+  <rect x="608" y="170" width="242" height="76" fill="#fffbeb" stroke="#111111" stroke-width="2" />
+  <text x="618" y="190" class="mono pill">ether1 · WAN Uplink</text>
+  <text x="618" y="210" class="mono txt">DHCP Static Lease (Office)</text>
+  <text x="618" y="229" class="mono dim">NAT Masq + DSTNAT :51820/udp</text>
+
+  <!-- 2. Firewall Isolation -->
+  <rect x="611" y="263" width="242" height="82" fill="#111111" />
+  <rect x="608" y="260" width="242" height="82" fill="#fff1f2" stroke="#111111" stroke-width="2" />
+  <rect x="608" y="260" width="242" height="24" fill="#fb7185" stroke="#111111" stroke-width="2" />
+  <text x="618" y="276" class="mono pill">FIREWALL ISOLATION (DROP)</text>
+  <use href="#ico-shield" x="616" y="298" />
+  <text x="646" y="305" class="mono txt">DROP Lab -&gt; Office LAN</text>
+  <text x="646" y="324" class="mono dim">10/8 · 172.16/12 · 192.168/16</text>
+
+  <!-- 3. vlan10-mgmt -->
+  <rect x="611" y="359" width="242" height="62" fill="#111111" />
+  <rect x="608" y="356" width="242" height="62" fill="#ffffff" stroke="#111111" stroke-width="2" />
+  <text x="618" y="377" class="mono pill">vlan10-mgmt · Gateway</text>
+  <text x="618" y="398" class="mono txt">10.10.10.1/24 · DHCP .51-.100</text>
+
+  <!-- 4. ether2 -->
+  <rect x="611" y="435" width="242" height="58" fill="#111111" />
+  <rect x="608" y="432" width="242" height="58" fill="#ffffff" stroke="#111111" stroke-width="2" />
+  <text x="618" y="453" class="mono pill">ether2 · Access VLAN 10</text>
+  <text x="618" y="473" class="mono dim">Direct Admin Port (Laptop 1)</text>
+
+  <!-- 5. ether3 -->
+  <rect x="611" y="507" width="242" height="60" fill="#111111" />
+  <rect x="608" y="504" width="242" height="60" fill="#ffffff" stroke="#111111" stroke-width="2" />
+  <text x="618" y="525" class="mono pill">ether3 · Hybrid pvid=10</text>
+  <text x="618" y="545" class="mono dim">Uplink LAN Laptop 2 (pve-01)</text>
+
+  <!-- 6. ether4 -->
+  <rect x="611" y="581" width="242" height="60" fill="#111111" />
+  <rect x="608" y="578" width="242" height="60" fill="#ffffff" stroke="#111111" stroke-width="2" />
+  <text x="618" y="599" class="mono pill">ether4 · Hybrid pvid=10</text>
+  <text x="618" y="619" class="mono dim">Uplink LAN Laptop 3 (pve-02)</text>
+
+  <!-- 7. Static Routes -->
+  <rect x="611" y="655" width="242" height="108" fill="#111111" />
+  <rect x="608" y="652" width="242" height="108" fill="#ffffff" stroke="#111111" stroke-width="2" />
+  <rect x="608" y="652" width="242" height="24" fill="#e9d5ff" stroke="#111111" stroke-width="2" />
+  <text x="618" y="668" class="mono pill">STATIC ROUTES -&gt; CT 100</text>
+  <text x="618" y="695" class="mono txt">10.10.20.0/24 · 10.10.30.0/24</text>
+  <text x="618" y="714" class="mono txt">10.10.99.0/24 -&gt; gw 10.10.10.10</text>
+  <text x="618" y="739" class="mono dim">vlan20/30 MikroTik: disabled</text>
+
+
+  <!-- ================= ZONE 3: HYPERVISOR HOSTS (x=932..1412, y=104..780) ================= -->
+  <rect x="938" y="110" width="480" height="676" fill="#111111" />
+  <rect x="932" y="104" width="480" height="676" fill="#f0f6ff" stroke="#111111" stroke-width="2.5" />
+  <rect x="932" y="104" width="480" height="36" fill="#93c5fd" stroke="#111111" stroke-width="2.5" />
+  <text x="948" y="127" class="mono zone-hdr">HYPERVISOR HOSTS (VMWARE WORKSTATION)</text>
 
   <!-- LAPTOP 2: pve-01 -->
-  <rect x="944" y="138" width="452" height="290" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5" />
-  <rect x="944" y="138" width="452" height="32" rx="6" fill="#e0e7ff" />
-  <use href="#ico-laptop" x="956" y="142" />
-  <text x="990" y="159" class="sans card-title">LAPTOP 2 · Host Hypervisor 1</text>
-  <text x="1382" y="159" text-anchor="end" class="mono pill" fill="#3730a3">Physical LAN Port</text>
+  <rect x="956" y="160" width="440" height="292" fill="#111111" />
+  <rect x="952" y="156" width="440" height="292" fill="#ffffff" stroke="#111111" stroke-width="2.2" />
+  <rect x="952" y="156" width="440" height="34" fill="#bfdbfe" stroke="#111111" stroke-width="2.2" />
+  <use href="#ico-laptop" x="962" y="162" />
+  <text x="994" y="178" class="sans card-title">LAPTOP 2 · HOST HYPERVISOR 1</text>
+  <rect x="1310" y="163" width="72" height="20" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
+  <text x="1346" y="177" text-anchor="middle" class="mono pill">LAN Port</text>
 
-  <rect x="960" y="182" width="420" height="38" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
-  <text x="972" y="205" class="mono txt"><tspan fill="#64748b">L1 Host OS:</tspan> Windows 11 (Core Isolation ON · Non-VT-x)</text>
+  <rect x="966" y="202" width="412" height="36" fill="#f8fafc" stroke="#111111" stroke-width="1.6" />
+  <text x="978" y="224" class="mono txt">L1 Host OS: Windows 11 (Core Isolation · Non-VT-x)</text>
 
-  <rect x="960" y="228" width="420" height="48" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2" />
-  <use href="#ico-vm" x="970" y="240" />
-  <text x="1004" y="248" class="mono pill" fill="#1d4ed8">L2 Hypervisor: VMware Workstation</text>
-  <text x="1004" y="266" class="mono dim" fill="#1e40af">Virtual Switch: VMnet0 (Bridged ke LAN Fisik Laptop 2)</text>
+  <rect x="966" y="246" width="412" height="48" fill="#eff6ff" stroke="#111111" stroke-width="1.6" />
+  <use href="#ico-vm" x="976" y="259" />
+  <text x="1008" y="266" class="mono txt">L2 Hypervisor: VMware Workstation</text>
+  <text x="1008" y="284" class="mono dim">Virtual Switch: VMnet0 (Bridged to Physical LAN)</text>
 
-  <rect x="960" y="284" width="420" height="72" rx="4" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.3" />
-  <text x="972" y="304" class="mono pill" fill="#0369a1">L3 Guest VM: Proxmox VE 9.2 (pve-01)</text>
-  <text x="1368" y="304" text-anchor="end" class="mono pill" fill="#0284c7">10.10.10.11/24</text>
-  <text x="972" y="323" class="mono txt">Spec: 2 vCPU · 3584 MB RAM · 20 GB ZFS (zfs-data)</text>
-  <text x="972" y="342" class="mono dim">NIC: nic0 -&gt; Linux Bridge vmbr0 (VLAN 10 MGMT)</text>
+  <rect x="966" y="302" width="412" height="74" fill="#e0f2fe" stroke="#111111" stroke-width="1.8" />
+  <text x="978" y="322" class="mono txt">L3 Guest VM: Proxmox VE 9.2 (pve-01)</text>
+  <rect x="1264" y="308" width="104" height="20" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
+  <text x="1316" y="322" text-anchor="middle" class="mono pill">10.10.10.11/24</text>
+  <text x="978" y="343" class="mono txt">2 vCPU · 3584 MB RAM · 20 GB ZFS (zfs-data)</text>
+  <text x="978" y="362" class="mono dim">NIC: nic0 -&gt; Linux Bridge vmbr0 (VLAN 10 MGMT)</text>
 
-  <rect x="960" y="364" width="420" height="48" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.1" />
-  <text x="972" y="384" class="mono pill" fill="#047857">L4 Workloads: LXC-First (7 Containers)</text>
-  <text x="972" y="401" class="mono dim" fill="#065f46">CT 100 wg-gateway, DNS, Step-CA, Keycloak, Traefik, Apps</text>
+  <rect x="966" y="384" width="412" height="50" fill="#ecfdf5" stroke="#111111" stroke-width="1.6" />
+  <text x="978" y="404" class="mono txt">L4 Workloads: LXC-First (7 Containers)</text>
+  <text x="978" y="423" class="mono dim">CT 100 wg-gateway, DNS, Step-CA, Keycloak, Traefik, Apps</text>
 
   <!-- LAPTOP 3: pve-02 -->
-  <rect x="944" y="452" width="452" height="290" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5" />
-  <rect x="944" y="452" width="452" height="32" rx="6" fill="#e0e7ff" />
-  <use href="#ico-laptop" x="956" y="456" />
-  <text x="990" y="473" class="sans card-title">LAPTOP 3 · Host Hypervisor 2</text>
-  <text x="1382" y="473" text-anchor="end" class="mono pill" fill="#3730a3">Physical LAN Port</text>
+  <rect x="956" y="472" width="440" height="292" fill="#111111" />
+  <rect x="952" y="468" width="440" height="292" fill="#ffffff" stroke="#111111" stroke-width="2.2" />
+  <rect x="952" y="468" width="440" height="34" fill="#bfdbfe" stroke="#111111" stroke-width="2.2" />
+  <use href="#ico-laptop" x="962" y="474" />
+  <text x="994" y="490" class="sans card-title">LAPTOP 3 · HOST HYPERVISOR 2</text>
+  <rect x="1310" y="475" width="72" height="20" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
+  <text x="1346" y="489" text-anchor="middle" class="mono pill">LAN Port</text>
 
-  <rect x="960" y="496" width="420" height="38" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
-  <text x="972" y="519" class="mono txt"><tspan fill="#64748b">L1 Host OS:</tspan> Windows 11 (Core Isolation ON · Non-VT-x)</text>
+  <rect x="966" y="514" width="412" height="36" fill="#f8fafc" stroke="#111111" stroke-width="1.6" />
+  <text x="978" y="536" class="mono txt">L1 Host OS: Windows 11 (Core Isolation · Non-VT-x)</text>
 
-  <rect x="960" y="542" width="420" height="48" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2" />
-  <use href="#ico-vm" x="970" y="554" />
-  <text x="1004" y="562" class="mono pill" fill="#1d4ed8">L2 Hypervisor: VMware Workstation</text>
-  <text x="1004" y="580" class="mono dim" fill="#1e40af">Virtual Switch: VMnet0 (Bridged ke LAN Fisik Laptop 3)</text>
+  <rect x="966" y="558" width="412" height="48" fill="#eff6ff" stroke="#111111" stroke-width="1.6" />
+  <use href="#ico-vm" x="976" y="571" />
+  <text x="1008" y="578" class="mono txt">L2 Hypervisor: VMware Workstation</text>
+  <text x="1008" y="596" class="mono dim">Virtual Switch: VMnet0 (Bridged to Physical LAN)</text>
 
-  <rect x="960" y="598" width="420" height="72" rx="4" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.3" />
-  <text x="972" y="618" class="mono pill" fill="#0369a1">L3 Guest VM: Proxmox VE 9.2 (pve-02)</text>
-  <text x="1368" y="618" text-anchor="end" class="mono pill" fill="#0284c7">10.10.10.12/24</text>
-  <text x="972" y="637" class="mono txt">Spec: 2 vCPU · 3584 MB RAM · 20 GB ZFS (zfs-data)</text>
-  <text x="972" y="656" class="mono dim">NIC: nic0 -&gt; Linux Bridge vmbr0 (VLAN 10 MGMT)</text>
+  <rect x="966" y="614" width="412" height="74" fill="#e0f2fe" stroke="#111111" stroke-width="1.8" />
+  <text x="978" y="634" class="mono txt">L3 Guest VM: Proxmox VE 9.2 (pve-02)</text>
+  <rect x="1264" y="620" width="104" height="20" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
+  <text x="1316" y="634" text-anchor="middle" class="mono pill">10.10.10.12/24</text>
+  <text x="978" y="655" class="mono txt">2 vCPU · 3584 MB RAM · 20 GB ZFS (zfs-data)</text>
+  <text x="978" y="674" class="mono dim">NIC: nic0 -&gt; Linux Bridge vmbr0 (VLAN 10 MGMT)</text>
 
-  <rect x="960" y="678" width="420" height="48" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1.1" />
-  <text x="972" y="698" class="mono pill" fill="#047857">L4 Workloads: LXC-First (3 Containers)</text>
-  <text x="972" y="715" class="mono dim" fill="#065f46">NetBox IPAM, Monitoring (Prometheus/Grafana), HA Target</text>
+  <rect x="966" y="696" width="412" height="50" fill="#ecfdf5" stroke="#111111" stroke-width="1.6" />
+  <text x="978" y="716" class="mono txt">L4 Workloads: LXC-First (3 Containers)</text>
+  <text x="978" y="735" class="mono dim">NetBox IPAM, Monitoring (Prometheus/Grafana), HA Target</text>
+
+  <!-- ================= WIRES: MIKROTIK -> HYPERVISORS (ON TOP OF ZONE 3 BORDER) ================= -->
+  <path d="M 866 534 L 900 534 L 900 296 L 948 296" fill="none" stroke="#6d28d9" stroke-width="3" marker-end="url(#arr-purple)" />
+  <path d="M 866 608 L 948 608" fill="none" stroke="#6d28d9" stroke-width="3" marker-end="url(#arr-purple)" />
+
+  <rect x="880" y="286" width="44" height="20" fill="#111111" />
+  <rect x="878" y="284" width="44" height="20" fill="#c4b5fd" stroke="#111111" stroke-width="1.8" />
+  <text x="900" y="298" text-anchor="middle" class="mono wire">eth3</text>
+
+  <rect x="880" y="598" width="44" height="20" fill="#111111" />
+  <rect x="878" y="596" width="44" height="20" fill="#c4b5fd" stroke="#111111" stroke-width="1.8" />
+  <text x="900" y="610" text-anchor="middle" class="mono wire">eth4</text>
 
 
   <!-- ================= BOTTOM LEGEND BAR ================= -->
-  <rect x="24" y="782" width="1392" height="58" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
-  <text x="44" y="816" class="mono zone-hdr" fill="#475569">LEGEND:</text>
+  <rect x="33" y="805" width="1384" height="54" fill="#111111" />
+  <rect x="28" y="800" width="1384" height="54" fill="#ffffff" stroke="#111111" stroke-width="2.5" />
 
-  <line x1="120" y1="812" x2="152" y2="812" stroke="#d97706" stroke-width="3" />
-  <text x="160" y="816" class="mono dim" fill="#92400e">Office LAN / WAN</text>
+  <rect x="28" y="800" width="94" height="54" fill="#111111" />
+  <text x="75" y="832" text-anchor="middle" class="mono" font-size="12" font-weight="900" fill="#ffe066">LEGEND</text>
 
-  <line x1="296" y1="812" x2="328" y2="812" stroke="#7e22ce" stroke-width="3" />
-  <text x="336" y="816" class="mono dim" fill="#6b21a8">VLAN 10 MGMT (Hybrid pvid=10)</text>
+  <line x1="142" y1="827" x2="176" y2="827" stroke="#b45309" stroke-width="3.5" />
+  <text x="184" y="831" class="mono pill">Office LAN / WAN</text>
 
-  <line x1="560" y1="812" x2="592" y2="812" stroke="#059669" stroke-width="2.5" stroke-dasharray="5,3" />
-  <text x="600" y="816" class="mono dim" fill="#065f46">WireGuard Tunnel (:51820)</text>
+  <line x1="322" y1="827" x2="356" y2="827" stroke="#6d28d9" stroke-width="3.5" />
+  <text x="364" y="831" class="mono pill">VLAN 10 MGMT (Hybrid pvid=10)</text>
 
-  <rect x="786" y="805" width="14" height="14" rx="2" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" />
-  <text x="808" y="816" class="mono dim" fill="#1e40af">VMware Workstation Layer</text>
+  <line x1="588" y1="827" x2="622" y2="827" stroke="#047857" stroke-width="3" stroke-dasharray="6,4" />
+  <text x="630" y="831" class="mono pill">WireGuard (:51820)</text>
 
-  <rect x="996" y="805" width="14" height="14" rx="2" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.5" />
-  <text x="1018" y="816" class="mono dim" fill="#9f1239">Firewall DROP Isolation</text>
+  <rect x="780" y="819" width="16" height="16" fill="#93c5fd" stroke="#111111" stroke-width="2" />
+  <text x="804" y="831" class="mono pill">VMware Layer</text>
 
-  <text x="1396" y="816" text-anchor="end" class="mono pill" fill="#64748b">Diagram 1 of 2 · Physical &amp; Virtualization</text>
+  <rect x="920" y="819" width="16" height="16" fill="#fb7185" stroke="#111111" stroke-width="2" />
+  <text x="944" y="831" class="mono pill">Firewall DROP</text>
+
+  <rect x="1152" y="813" width="244" height="28" fill="#ffe066" stroke="#111111" stroke-width="2" />
+  <text x="1274" y="831" text-anchor="middle" class="mono pill">DIAGRAM 01/02 · PHYSICAL</text>
 </svg>
