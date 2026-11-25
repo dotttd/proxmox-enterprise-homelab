@@ -1,0 +1,2 @@
+proxmox_api_token = "terraform@pve!iac=GANTI_DENGAN_SECRET_TOKEN_ANDA"
+template_file_id  = "local:vztmpl/GANTI_NAMA_FILE_TEMPLATE.tar.zst"

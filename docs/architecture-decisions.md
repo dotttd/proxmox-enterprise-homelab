@@ -1,0 +1,141 @@
+# Architecture Decision Records (ADR)
+
+Catatan keputusan teknis utama di lab ini: kendala yang dihadapi, opsi yang dipertimbangkan, dan konsekuensinya. Detail kronologis tersedia di [docs/progress/](./progress/README.md).
+
+---
+
+## ADR-01: Nested Virtualization (VMware Workstation) vs Bare-Metal / SSD Eksternal
+
+- **Tanggal:** `2026-11-13` | **Status:** `Accepted`
+- **Konteks:** Laptop 2 (`pve-01`) dan Laptop 3 (`pve-02`) adalah laptop kantor ber-OS Windows 11 (RAM 8 GB) yang sewaktu-waktu dipakai kembali oleh user, sehingga OS tidak boleh dihapus dan tidak tersedia SSD eksternal.
+- **Keputusan:** Menjalankan Proxmox VE di atas **VMware Workstation** dengan alokasi `3584 MB` RAM, `2 vCPU`, `50 GB` disk, dan `VMnet0` Bridged ke adapter LAN fisik.
+- **Alternatif Ditolak:** Instalasi bare-metal dengan memformat SSD (melanggar kebijakan perangkat kantor), VirtualBox, dan boot dari SSD eksternal (perangkat tidak tersedia).
+- **Konsekuensi:** RAM efektif per node terbatas (~3.5 GB), sehingga ZFS ARC dibatasi (`zfs_arc_max = 1 GB`) dan workload diarahkan ke container ringan *(pada `pve-02`, alokasi hingga `2048 MB` untuk NetBox masih bisa berjalan selama penggunaan RAM dipantau)*.
+
+---
+
+## ADR-02: Non-VT-x & LXC-First Workload vs Nested KVM Virtual Machine
+
+- **Tanggal:** `2026-11-17` | **Status:** `Accepted`
+- **Konteks:** VM `pve-01` gagal start ketika opsi *Virtualize Intel VT-x/EPT* diaktifkan karena VT-x dikunci oleh *Memory Integrity (Core Isolation) / Hyper-V* Windows 11 kantor.
+- **Keputusan:** Menonaktifkan *Virtualize Intel VT-x/EPT* di VMware dan menjalankan seluruh workload Fase 2–4 menggunakan **LXC Container** (bukan VM KVM). Direktori `packer/` dipertahankan sebagai referensi opsional untuk host yang mendukung VT-x.
+- **Alternatif Ditolak:** Mematikan *Memory Integrity* Windows 11 atau mengubah pengaturan BIOS laptop kantor.
+- **Konsekuensi:** Tidak dapat menjalankan VM KVM dengan akselerasi hardware di dalam Proxmox; keuntungannya, overhead memori LXC jauh lebih kecil dan provisioning Terraform/Ansible berlangsung cepat.
+
+---
+
+## ADR-03: MikroTik Hybrid Port (`pvid=10`) + Proxmox SDN (VXLAN) vs Full 802.1Q Trunk
+
+- **Tanggal:** `2026-11-17` s.d. `2026-11-19` | **Status:** `Accepted` *(Implemented)*
+- **Konteks:**
+  1. Pada mode Bridged VMware di Windows 11, driver LAN Windows membuang (*strip*) tag VLAN 802.1Q, sehingga interface `vmbr0.10` (`pve-01`) dan LXC di VLAN 20 gagal terkoneksi meski `Priority & VLAN` sudah aktif.
+  2. Interface fisik VMware di Proxmox terdeteksi sebagai `nic0` (bukan `ens33`).
+  3. Saat Apply SDN pertama dilakukan ketika `pve-02` mati, `vnet20` belum terbentuk di `pve-02` (`bridge 'vnet20' does not exist`).
+- **Keputusan:**
+  - Port `ether3` dan `ether4` di MikroTik Lab diset sebagai **Hybrid Port** dengan **VLAN 10 Untagged (`pvid=10`)** untuk manajemen node (`vmbr0` pada `nic0`).
+  - Segmen workload **VLAN 20 & VLAN 30** dipindahkan ke **Proxmox SDN (VXLAN)** (`labzone`, peers `10.10.10.11,10.10.10.12`, `MTU 1450`, `vnet20`, `vnet30`) dengan `CT 100` sebagai router/DHCP (`dnsmasq`) dan static route dari MikroTik Lab (`vlan20-core` & `vlan30-dmz` di MikroTik `disabled=yes`).
+  - Setiap perubahan SDN wajib di-**Apply** saat seluruh node (`pve-01` & `pve-02`) online.
+- **Alternatif Ditolak:** Tetap memakai 802.1Q trunking melalui driver NIC Windows 11 / VMware Bridged.
+- **Konsekuensi:** Trafik VXLAN dibungkus UDP antar node di `VLAN 10`, sehingga tidak terpengaruh *VLAN tag stripping* Windows. Karena routing `vnet30` tidak lagi melewati interface VLAN MikroTik, firewall isolasi DMZ→MGMT diterapkan di `CT 100`.
+
+---
+
+## ADR-04: WireGuard Gateway di Privileged LXC `100` + `MASQUERADE` vs Native RouterOS / Unprivileged LXC
+
+- **Tanggal:** `2026-11-18` s.d. `2026-11-20` | **Status:** `Accepted` *(Dengan Catatan Quorum)*
+- **Konteks:**
+  1. MikroTik Lab yang tersedia adalah **hAP lite (`RB941-2nD`, RouterOS `6.49.18`)** yang belum mendukung WireGuard native.
+  2. LXC Unprivileged di Proxmox 9 memblokir perubahan `net.ipv4.ip_forward = 1` (`sysctl: permission denied` / `startup failed`).
+  3. Setelah handshake WireGuard berhasil, akses dari tunnel (`10.10.99.x`) ke `pve-01` (`10.10.10.11`) terhambat *asymmetric routing*.
+  4. Karena `pve-01` menjangkau QDevice (`10.10.99.3`) melalui `CT 100`, muncul ketergantungan melingkar (*circular dependency*) saat `pve-01` cold-boot sendirian tanpa `pve-02` (Corosync mempertahankan minimum expected votes `2` selama QDevice terdaftar di `corosync.conf`).
+- **Keputusan:** Menjalankan WireGuard Gateway di **Privileged LXC `100` (`wg-gateway`, `10.10.10.10`, 128 MB RAM)** pada `pve-01` (`Start at boot: Yes`), dengan 1 rule `dstnat` UDP `51820` di MikroTik hAP lite dan `PostUp/PostDown iptables MASQUERADE` di `wg0.conf`.
+- **Alternatif Ditolak:** Mengganti router ke RB450Gx4 (membutuhkan registrasi ulang MAC Address ke jaringan kantor), memakai L2TP v6, atau memasang WireGuard langsung di host OS `pve-01` (dicatat sebagai opsi perbaikan jika nanti `pve-01` perlu cold-boot tanpa `pve-02`).
+- **Konsekuensi:** WireGuard dan routing SDN terpusat di `CT 100`, namun `CT 100` menjadi *single point of failure* sementara jika `pve-01` mati total atau cold-boot sendirian.
+
+---
+
+## ADR-05: VM Debian 12 (`PC-Ops`) di VMware 15 vs WSL2 + Docker Desktop
+
+- **Tanggal:** `2026-11-18` s.d. `2026-11-19` | **Status:** `Accepted` *(Implemented)*
+- **Konteks:** Host workstation Lenovo untuk `PC-Ops` menjalankan **Windows 10 versi 1803 (Build 17134)** yang belum mendukung WSL2 (`VirtualMachinePlatform`) maupun Docker Desktop modern, serta aktivasi WSL1 mewajibkan restart host.
+- **Keputusan:** Menginstall **VMware Workstation 15** di host Windows 10 `PC-Ops`, mengaktifkan **`Intel(R) Virtualization Technology`** di BIOS Lenovo, dan menjalankan 1 VM **Debian 12 (`PC-Ops`)** untuk menyatukan WireGuard (`10.10.99.3/32`, `PersistentKeepalive = 25`), `corosync-qnetd` (QDevice Vote #3), Uptime Kuma, dan target offsite backup.
+- **Alternatif Ditolak:** WSL2 di Windows 10 1803 (tidak kompatibel), Debian 32-bit tanpa VT-x (terbatas untuk Docker modern), dan *portproxy* Windows.
+- **Konsekuensi:** Seluruh layanan out-of-band berjalan native di Debian 12 (`bookworm`) tanpa bergantung pada fitur Windows 10 versi lama.
+
+---
+
+## ADR-06: Virtual Disk ZFS Tambahan (`zfs-data`, 20 GB) vs `local-lvm` (`ext4/LVM-Thin`)
+
+- **Tanggal:** `2026-11-18` | **Status:** `Accepted` *(Implemented)*
+- **Konteks:** Node `pve-01` dan `pve-02` terinstall memakai filesystem default `ext4 / LVM-Thin` (`local-lvm`), sehingga Storage Replication gagal dengan error `missing replicate feature on volume 'local-lvm:...'`.
+- **Keputusan:** Menambahkan virtual disk SCSI baru **20 GB** di VMware pada kedua node dan membuat ZFS pool bernama sama (**`zfs-data`**, Single Disk) tanpa menginstall ulang Proxmox.
+- **Alternatif Ditolak:** Reinstall `pve-01` dan `pve-02` dari ISO, atau memakai migrasi *full-copy* tanpa jadwal replikasi.
+- **Konsekuensi:** Replikasi terjadwal (`*/5`) berjalan normal dan migrasi incremental LXC antar node berlangsung dalam hitungan detik; seluruh container Terraform diarahkan ke `datastore_id = "zfs-data"`.
+
+---
+
+## ADR-07: Dedicated Internal DNS (`Technitium DNS` di `CT 202`) vs `dnsmasq` di `CT 100`
+
+- **Tanggal:** `2026-11-20` | **Status:** `Accepted` *(Implemented)*
+- **Konteks:** Opsi awal untuk domain `*.lab.internal` adalah menggabungkan DNS internal ke `dnsmasq` pada `CT 100` agar hemat RAM. Namun kapasitas RAM host masih cukup untuk memisahkan layanan DNS dari router/VPN (*separation of concerns*).
+- **Keputusan:** Men-deploy **Technitium DNS Server** di container terpisah **`dns-01` (`CT 202`, `10.10.20.10/24`, `256 MB` RAM)** via Terraform, lalu mengarahkan DHCP `CT 100` (`dnsmasq`), container Terraform (`dns { servers = ["10.10.20.10"] }`), dan profil WireGuard Laptop 1 ke `10.10.20.10`.
+- **Alternatif Ditolak:** Menggabungkan Authoritative DNS internal ke `CT 100 (wg-gateway)`.
+- **Konsekuensi:** Fungsi router/VPN dan DNS terpisah jelas, pengelolaan record DNS lebih mudah melalui UI web tersendiri, dan restart DNS tidak memutus tunnel WireGuard atau routing SDN.
+
+---
+
+## ADR-08: Private PKI (`Step-CA` ACME) + `Traefik` Reverse Proxy + Windows `NRPT` Split-DNS
+
+- **Tanggal:** `2026-11-20` s.d. `2026-11-21` | **Status:** `Accepted` *(Implemented)*
+- **Konteks:**
+  1. Dashboard internal (`pve`, `traefik`, `netbox`, `sso`, `grafana`) perlu diakses lewat HTTPS valid tanpa warning *Not Secure* maupun port manual.
+  2. WireGuard Laptop 1 memakai *split-tunnel* (`AllowedIPs` hanya `10.10.x.x`) sehingga Windows 11 tetap memprioritaskan DNS Wi-Fi kantor. Sementara itu, `CT 203 (step-ca)` sempat memakai DNS host (`8.8.8.8`) sehingga gagal me-resolve `pve.lab.internal` saat *ACME HTTP-01 challenge*.
+- **Keputusan:**
+  - Men-deploy **Smallstep `step-ca`** (`CT 203`, `10.10.20.11:9000`, dari APT repo resmi Smallstep) dengan **ACME Provisioner** dan masa berlaku sertifikat 24 jam (*auto-renew*).
+  - Men-deploy **Traefik v3.2.3** (`CT 302`, `10.10.30.10`) sebagai reverse proxy HTTPS (`:80` redirect ke `:443`).
+  - Memasang `root_ca.crt` ke *Trusted Root Certification Authorities* Windows Laptop 1 dan ke trust store `traefik-01`.
+  - Menerapkan **Windows `NRPT`** (`Add-DnsClientNrptRule -Namespace ".lab.internal" -NameServers "10.10.20.10"`) di Admin Workstation dan menambahkan blok `dns { servers = ["10.10.20.10"] }` di `terraform/main.tf`.
+- **Alternatif Ditolak:** Self-signed certificate manual per layanan, atau memaksa full-tunnel WireGuard (mengganggu akses LAN kantor di Laptop 1).
+- **Konsekuensi:** Semua dashboard internal mendapat sertifikat HTTPS valid yang diperbarui otomatis tanpa mengganggu DNS/trafik kantor di Laptop 1.
+
+---
+
+## ADR-09: `Keycloak 26` OIDC Tanpa OTP/MFA di Homelab & `UID 1000` Storage Ownership
+
+- **Tanggal:** `2026-11-23` | **Status:** `Accepted` *(Implemented)*
+- **Konteks:**
+  1. Fase 3 membutuhkan Identity Provider OIDC untuk login terpusat ke Proxmox VE.
+  2. Saat deploy `quay.io/keycloak/keycloak:26.0`, container gagal start (`ARJUNA012225`) karena bind mount `/opt/keycloak/data` dimiliki `root`, sementara container berjalan sebagai non-root `UID 1000`.
+  3. Untuk efisiensi pemakaian lab, user meminta login tanpa kode OTP. Di sisi Proxmox OIDC, integrasi membutuhkan `preferred_username`, trust `root_ca.crt`, dan pemberian Role ACL setelah `Autocreate Users`.
+- **Keputusan:** Men-deploy **Keycloak 26.0** di `sso-01` (`CT 205`, `10.10.20.13`, `768 MB` RAM) dengan kepemilikan volume `1000:1000`, menonaktifkan `Configure OTP` di level user dan realm (`lab`), lalu menghubungkannya ke Proxmox Realm `keycloak` (`preferred_username`) dengan `dodi@keycloak` sebagai `Administrator`.
+- **Alternatif Ditolak:** Mewajibkan OTP pada setiap sesi login lab, atau memakai akun lokal terpisah di tiap layanan.
+- **Konsekuensi:** Login Proxmox terpusat melalui `https://sso.lab.internal`, dan OTP/MFA tetap dapat diaktifkan kembali kapan saja di level Realm bila diperlukan.
+
+---
+
+## ADR-10: Pemisahan Observability (`Prometheus/Grafana` + `Uptime Kuma`) & Backup 3-2-1 (`vzdump` + `rsync`)
+
+- **Tanggal:** `2026-11-23` | **Status:** `Accepted` *(Implemented & Verified)*
+- **Konteks:**
+  1. Diperlukan pemantauan metrik sistem internal sekaligus deteksi eksternal jika seluruh cluster mati.
+  2. Menjalankan Proxmox Backup Server (PBS) terpisah di node ber-RAM `3.5 GB` akan membebani memori, sementara `PC-Ops` sudah terhubung via WireGuard dengan kapasitas storage VM 30 GB.
+- **Keputusan:**
+  - Memisahkan monitoring menjadi 2 lapisan: **internal (white-box)** di `mon-01` (`CT 206` pada `pve-02`: `Prometheus`, `Alertmanager`, `pve-exporter`, `Grafana`) dan **out-of-band (black-box)** di `PC-Ops` (`Uptime Kuma` di luar cluster), keduanya terhubung ke Bot Telegram `ProxMon`.
+  - Menerapkan Backup 3-2-1 memakai **ZFS live (`zfs-data`) + `vzdump` lokal (`Keep Last: 2`, ZSTD) + `rsync -avP` over SSH via WireGuard** ke `PC-Ops:/backups/pve-offsite/` (jadwal `15:00` WIB).
+- **Alternatif Ditolak:** Menaruh seluruh monitoring di dalam cluster (tidak bisa mengirim alert jika cluster mati total), atau memaksa instalasi server PBS penuh di node 3.5 GB RAM.
+- **Konsekuensi:** Jika seluruh cluster Proxmox mati, Uptime Kuma di `PC-Ops` tetap mengirim alert Telegram. Karena `rsync` dijalankan dari `pve-01:/var/lib/vz/dump/`, container yang berada di `pve-02` (`CT 204`, `CT 206`) memerlukan job `rsync` tambahan dari `pve-02` agar seluruh backup ikut tersalin offsite.
+
+---
+
+## ADR-11: Pengecualian Traefik (`! -s 10.10.30.10`) pada Isolasi Zero-Trust DMZ→MGMT & Sinkronisasi Waktu `chrony`
+
+- **Tanggal:** `2026-11-24` | **Status:** `Accepted` *(Implemented & Verified)*
+- **Konteks:**
+  1. Saat pengujian *Zero-Trust* Step 4.4, `dmz-web-01` (`10.10.30.20`, `vnet30`) masih bisa menghubungi `10.10.10.11:8006` karena routing `vnet30` → `vmbr0` melewati `CT 100` (bukan MikroTik). Namun `traefik-01` (`10.10.30.10`) juga berada di `vnet30` (`eth2`) dan perlu mengakses `10.10.10.11:8006` untuk mem-proxy `https://pve.lab.internal`.
+  2. Jam sistem `pve-01` yang tertinggal saat VM dinyalakan kembali membuat `apt update` di `CT 100` ditolak (`Release file is not valid yet`) dan perpanjangan sertifikat 24 jam (`step-ca` ↔ `traefik-01`) gagal. Proxmox memakai **`chrony`**, bukan `systemd-timesyncd`.
+- **Keputusan:**
+  - Memasang blokir `iptables` persisten di `CT 100` (`/etc/wireguard/wg0.conf` `PostUp`) dengan pengecualian untuk Reverse Proxy:
+    `iptables -I FORWARD -i eth2 ! -s 10.10.30.10 -d 10.10.10.0/24 -j DROP`.
+  - Menyinkronkan waktu node Proxmox via **`chrony`** (`chronyc makestep`) sebelum menerbitkan ulang sertifikat ACME di `CT 302`.
+- **Alternatif Ditolak:** Memblokir seluruh subnet `eth2 -> 10.10.10.0/24` tanpa pengecualian (memutus `https://pve.lab.internal`), atau memindahkan Traefik keluar dari `vnet30`.
+- **Konsekuensi:** Workload DMZ (`dmz-web-01`) terblokir menuju LAN kantor (`<OFFICE_LAN_SUBNET>`) maupun Proxmox MGMT (`10.10.10.0/24`), sementara Reverse Proxy (`traefik-01`) tetap beroperasi normal.

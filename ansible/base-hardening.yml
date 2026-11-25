@@ -1,0 +1,105 @@
+---
+- name: Base Hardening & Monitoring Agent untuk LXC Lab
+  hosts: lab_containers
+  become: true
+
+  vars:
+    admin_user: sysadmin
+    ssh_pub_key_path: "~/.ssh/id_lab.pub"
+    # Port layanan per host agar UFW tidak memblokir aplikasi saat playbook dijalankan ke seluruh inventory.ini
+    host_service_ports:
+      dns-01:
+        - { port: "53", proto: "tcp" }
+        - { port: "53", proto: "udp" }
+        - { port: "5380", proto: "tcp" }
+      step-ca:
+        - { port: "9000", proto: "tcp" }
+      netbox-01:
+        - { port: "8000", proto: "tcp" }
+      sso-01:
+        - { port: "8080", proto: "tcp" }
+      mon-01:
+        - { port: "3000", proto: "tcp" }
+        - { port: "9090", proto: "tcp" }
+        - { port: "9093", proto: "tcp" }
+        - { port: "9221", proto: "tcp" }
+      traefik-01:
+        - { port: "80", proto: "tcp" }
+        - { port: "443", proto: "tcp" }
+
+  tasks:
+    - name: Update apt cache dan install paket dasar + node_exporter
+      ansible.builtin.apt:
+        update_cache: true
+        name:
+          - sudo
+          - curl
+          - ufw
+          - openssh-server
+          - prometheus-node-exporter
+        state: present
+
+    - name: Pastikan layanan SSH berjalan
+      ansible.builtin.service:
+        name: ssh
+        state: started
+        enabled: true
+
+    - name: Buat user non-root dengan akses sudo
+      ansible.builtin.user:
+        name: "{{ admin_user }}"
+        shell: /bin/bash
+        groups: sudo
+        append: true
+        create_home: true
+
+    - name: Beri izin sudo NOPASSWD untuk sysadmin (khusus lab)
+      ansible.builtin.copy:
+        dest: "/etc/sudoers.d/{{ admin_user }}"
+        content: "{{ admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+        mode: "0440"
+
+    - name: Pasang SSH Public Key untuk user sysadmin
+      ansible.posix.authorized_key:
+        user: "{{ admin_user }}"
+        state: present
+        key: "{{ lookup('file', ssh_pub_key_path) }}"
+
+    - name: Hardening SSH - matikan login root & password
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+      loop:
+        - { regexp: "^#?PermitRootLogin", line: "PermitRootLogin no" }
+        - { regexp: "^#?PasswordAuthentication", line: "PasswordAuthentication no" }
+      notify: Restart SSH
+
+    - name: Izinkan SSH dan Node Exporter di UFW
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop:
+        - "22"
+        - "9100"
+
+    - name: Izinkan port layanan spesifik per host di UFW
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.port }}"
+        proto: "{{ item.proto }}"
+      loop: "{{ host_service_ports.get(inventory_hostname, []) }}"
+
+    - name: Aktifkan UFW firewall (default deny incoming)
+      community.general.ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+      ignore_errors: true
+
+  handlers:
+    - name: Restart SSH
+      ansible.builtin.service:
+        name: ssh
+        state: restarted

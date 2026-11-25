@@ -1,0 +1,5 @@
+default:
+  user: terraform@pve
+  token_name: iac
+  token_value: GANTI_DENGAN_SECRET_TOKEN_ANDA
+  verify_ssl: false

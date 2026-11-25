@@ -1,0 +1,397 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 920" width="1520" height="920">
+  <defs>
+    <pattern id="grid-minor" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#eef2f6" stroke-width="0.8" />
+    </pattern>
+    <pattern id="grid-major" width="100" height="100" patternUnits="userSpaceOnUse">
+      <rect width="100" height="100" fill="url(#grid-minor)" />
+      <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#e2e8f0" stroke-width="1.1" />
+    </pattern>
+
+    <!-- Markers -->
+    <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7e22ce" />
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669" />
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488" />
+    </marker>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7" />
+    </marker>
+
+    <!-- Light Theme Icons (22x22) -->
+    <g id="i-laptop">
+      <rect x="3" y="3" width="16" height="10" rx="1.5" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+      <path d="M1.5 16.5h19l-1.5-2.5h-16z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.4" stroke-linejoin="round"/>
+    </g>
+    <g id="i-router">
+      <rect x="2" y="6" width="18" height="10" rx="2" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.6"/>
+      <line x1="6" y1="2.5" x2="6" y2="6" stroke="#7e22ce" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="16" y1="2.5" x2="16" y2="6" stroke="#7e22ce" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="6.5" cy="11" r="1.2" fill="#059669"/>
+      <circle cx="10.5" cy="11" r="1.2" fill="#059669"/>
+    </g>
+    <g id="i-server">
+      <rect x="4" y="2" width="14" height="18" rx="2" fill="#ffffff" stroke="#0d9488" stroke-width="1.6"/>
+      <line x1="7" y1="6.5" x2="15" y2="6.5" stroke="#0f766e" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="7" y1="10.5" x2="15" y2="10.5" stroke="#0f766e" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="11" cy="16" r="1.3" fill="#059669"/>
+    </g>
+    <g id="i-vpn">
+      <rect x="4" y="9" width="14" height="10" rx="2" fill="#d1fae5" stroke="#059669" stroke-width="1.6"/>
+      <path d="M7.5 9V6.5a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#047857" stroke-width="1.6"/>
+      <circle cx="11" cy="14" r="1.3" fill="#065f46"/>
+    </g>
+    <g id="i-dns">
+      <circle cx="11" cy="11" r="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+      <ellipse cx="11" cy="11" rx="3.5" ry="8" fill="none" stroke="#0284c7" stroke-width="1.2"/>
+      <line x1="3" y1="11" x2="19" y2="11" stroke="#0284c7" stroke-width="1.2"/>
+    </g>
+    <g id="i-key">
+      <circle cx="7.5" cy="11" r="3.5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+      <path d="M11 11h8M16 11v3M19 11v2" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+    <g id="i-sso">
+      <path d="M11 2.5L4.5 5.5v5c0 4.2 2.8 7.8 6.5 9 3.7-1.2 6.5-4.8 6.5-9v-5L11 2.5z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+      <circle cx="11" cy="9.2" r="2" fill="#0369a1"/>
+      <path d="M7.8 14.5c.8-1.6 5.6-1.6 6.4 0" fill="none" stroke="#0369a1" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+    <g id="i-cube">
+      <path d="M11 2.5l7.5 4.2v8.6L11 19.5l-7.5-4.2V6.7z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M3.5 6.7L11 11l7.5-4.3M11 11v8.5" fill="none" stroke="#0284c7" stroke-width="1.3"/>
+    </g>
+    <g id="i-proxy">
+      <rect x="3" y="4" width="16" height="14" rx="2" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6"/>
+      <path d="M6.5 9h8M12 6.5L14.5 9 12 11.5M15.5 14h-8M10 11.5L7.5 14 10 16.5" fill="none" stroke="#9a3412" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="i-web">
+      <rect x="3" y="4" width="16" height="14" rx="2" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6"/>
+      <line x1="3" y1="8.5" x2="19" y2="8.5" stroke="#ea580c" stroke-width="1.3"/>
+      <path d="M8.5 12l-2 2 2 2M13.5 12l2 2-2 2" fill="none" stroke="#9a3412" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="i-db">
+      <ellipse cx="11" cy="5.5" rx="7" ry="2.8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+      <path d="M4 5.5v11c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-11" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+      <path d="M4 11c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8" fill="none" stroke="#0284c7" stroke-width="1.3"/>
+    </g>
+    <g id="i-mon">
+      <rect x="2.5" y="3.5" width="17" height="15" rx="2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+      <path d="M5 13l3-4 3 2.5 3.5-5 2.5 3" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="i-ha">
+      <path d="M16.5 8A6 6 0 0 0 6 7M5.5 14A6 6 0 0 0 16 15" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M14 8h3V5M8 14H5v3" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="i-vault">
+      <rect x="3" y="4.5" width="16" height="13" rx="2" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.6"/>
+      <path d="M3 8.5h16M8.5 12h5" stroke="#0f766e" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+
+    <style>
+      .sans { font-family: 'Segoe UI', 'Inter', system-ui, sans-serif; }
+      .mono { font-family: 'Consolas', 'JetBrains Mono', monospace; }
+      .title { font-size: 19px; font-weight: 700; fill: #0f172a; letter-spacing: 0.7px; }
+      .subtitle { font-size: 11.5px; fill: #475569; }
+      .hdr { font-size: 12px; font-weight: 700; letter-spacing: 0.7px; }
+      .item { font-size: 12px; font-weight: 700; fill: #0f172a; }
+      .ip { font-size: 11px; font-weight: 700; }
+      .dim { font-size: 10px; fill: #475569; }
+      .pill { font-size: 10px; font-weight: 700; }
+      .wire { font-size: 10px; font-weight: 700; }
+    </style>
+  </defs>
+
+  <!-- Light Canvas -->
+  <rect width="1520" height="920" fill="#f8fafc" />
+  <rect width="1520" height="920" fill="url(#grid-major)" />
+
+  <!-- ================= HEADER ================= -->
+  <rect x="24" y="16" width="1472" height="54" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+  <rect x="24" y="16" width="6" height="54" rx="2" fill="#059669" />
+  <text x="44" y="40" class="sans title">TOPOLOGY 2 // LOGICAL LAB ARCHITECTURE (NODES, SDN, LXC &amp; WIREGUARD)</text>
+  <text x="44" y="58" class="sans subtitle">Proxmox HA Cluster · SDN VXLAN Segmentation · 10 LXC Workloads · WireGuard Overlay · Zero-Trust DMZ</text>
+
+  <rect x="1116" y="28" width="120" height="30" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.1" />
+  <text x="1176" y="47" text-anchor="middle" class="mono pill" fill="#1d4ed8">QUORUM: 2/3</text>
+  <rect x="1246" y="28" width="118" height="30" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.1" />
+  <text x="1305" y="47" text-anchor="middle" class="mono pill" fill="#0369a1">VXLAN 20 / 30</text>
+  <rect x="1374" y="28" width="108" height="30" rx="4" fill="#d1fae5" stroke="#059669" stroke-width="1.1" />
+  <text x="1428" y="47" text-anchor="middle" class="mono pill" fill="#065f46">WG :51820</text>
+
+
+  <!-- ================= TOP ROW: CLIENTS, EDGE, OOB QUORUM (y=86..196) ================= -->
+
+  <!-- 1. Admin Laptop 1 -->
+  <rect x="24" y="86" width="416" height="106" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="1.5" />
+  <rect x="24" y="86" width="416" height="28" rx="6" fill="#e0f2fe" />
+  <use href="#i-laptop" x="36" y="89" />
+  <text x="66" y="105" class="mono hdr" fill="#0369a1">ADMIN WORKSTATION (Laptop 1)</text>
+  <text x="426" y="105" text-anchor="end" class="mono ip" fill="#047857">wg0: 10.10.99.10</text>
+  <text x="40" y="136" class="mono dim" fill="#1e293b">IaC: Terraform v1.17.2 · Ansible 2.20.1 · SSH</text>
+  <text x="40" y="156" class="mono dim">DNS: Win NRPT .lab.internal -&gt; 10.10.20.10</text>
+  <text x="40" y="176" class="mono dim">PKI: Step-CA Root CA Trusted (HTTPS Valid)</text>
+
+  <!-- 2. MikroTik Edge -->
+  <rect x="490" y="86" width="520" height="106" rx="6" fill="#ffffff" stroke="#7e22ce" stroke-width="1.5" />
+  <rect x="490" y="86" width="520" height="28" rx="6" fill="#f3e8ff" />
+  <use href="#i-router" x="502" y="89" />
+  <text x="532" y="105" class="mono hdr" fill="#6b21a8">MIKROTIK-LAB EDGE (RouterOS 6.49)</text>
+  <text x="996" y="105" text-anchor="end" class="mono ip" fill="#6b21a8">GW: 10.10.10.1</text>
+  <text x="506" y="136" class="mono dim" fill="#1e293b">WAN: 172.28.1.249 (DROP -&gt; Office RFC1918)</text>
+  <text x="506" y="156" class="mono dim" fill="#047857">DSTNAT: ether1:51820/udp -&gt; CT 100 (10.10.10.10)</text>
+  <text x="506" y="176" class="mono dim">Routes: .20.0/24 · .30.0/24 · .99.0/24 -&gt; 10.10.10.10</text>
+
+  <!-- 3. PC-Ops OOB & Offsite -->
+  <rect x="1060" y="86" width="436" height="106" rx="6" fill="#ffffff" stroke="#0d9488" stroke-width="1.5" />
+  <rect x="1060" y="86" width="436" height="28" rx="6" fill="#ccfbf1" />
+  <use href="#i-server" x="1072" y="89" />
+  <text x="1102" y="105" class="mono hdr" fill="#115e59">PC-OPS OOB &amp; OFFSITE (Debian 12)</text>
+  <text x="1482" y="105" text-anchor="end" class="mono ip" fill="#047857">wg0: 10.10.99.3</text>
+  <text x="1076" y="136" class="mono dim" fill="#0f766e">HA Quorum : corosync-qnetd :5403 (Vote #3)</text>
+  <text x="1076" y="156" class="mono dim">Watchdog  : Uptime Kuma :3001 -&gt; Telegram</text>
+  <text x="1076" y="176" class="mono dim">Offsite   : /backups/pve-offsite/ (rsync :22)</text>
+
+
+  <!-- ================= BUSES BETWEEN TOP ROW & CLUSTER (y=192..276) ================= -->
+  <path d="M 232 192 L 232 214 L 710 214" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="6,4" />
+  <path d="M 1240 192 L 1240 214 L 710 214" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="6,4" />
+  <path d="M 710 214 L 710 195" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arr-green)" />
+  <path d="M 710 214 L 710 350" fill="none" stroke="#059669" stroke-width="2.2" stroke-dasharray="6,4" marker-end="url(#arr-green)" />
+
+  <rect x="278" y="204" width="234" height="19" rx="3" fill="#ffffff" stroke="#059669" stroke-width="1" />
+  <text x="395" y="217" text-anchor="middle" class="mono wire" fill="#047857">WireGuard 10.10.99.0/24 (:51820)</text>
+
+  <!-- VLAN 10 MGMT Bus -->
+  <path d="M 540 192 L 540 302" fill="none" stroke="#7e22ce" stroke-width="2.4" marker-end="url(#arr-purple)" />
+  <path d="M 540 236 L 1180 236 L 1180 302" fill="none" stroke="#7e22ce" stroke-width="2.4" marker-end="url(#arr-purple)" />
+
+  <rect x="462" y="226" width="156" height="19" rx="3" fill="#ffffff" stroke="#7e22ce" stroke-width="1" />
+  <text x="540" y="239" text-anchor="middle" class="mono wire" fill="#6b21a8">VLAN 10 -&gt; pve-01</text>
+
+  <rect x="1102" y="226" width="156" height="19" rx="3" fill="#ffffff" stroke="#7e22ce" stroke-width="1" />
+  <text x="1180" y="239" text-anchor="middle" class="mono wire" fill="#6b21a8">VLAN 10 -&gt; pve-02</text>
+
+  <!-- QDevice & Offsite Rsync Link -->
+  <path d="M 1400 192 L 1400 302" fill="none" stroke="#0d9488" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arr-teal)" />
+  <rect x="1312" y="226" width="176" height="19" rx="3" fill="#ffffff" stroke="#0d9488" stroke-width="1" />
+  <text x="1400" y="239" text-anchor="middle" class="mono wire" fill="#0f766e">QDevice :5403 + rsync :22</text>
+
+
+  <!-- ================= MAIN CLUSTER CONTAINER (y=260..836) ================= -->
+  <rect x="24" y="260" width="1472" height="576" rx="8" fill="#ffffff" fill-opacity="0.92" stroke="#94a3b8" stroke-width="1.6" />
+  <text x="42" y="284" class="sans hdr" fill="#0f172a">PROXMOX VE 9.2 CLUSTER (pve-cluster)</text>
+  <text x="314" y="284" class="mono dim">ZFS Pool: zfs-data</text>
+
+  <rect x="838" y="268" width="142" height="22" rx="4" fill="#eff6ff" stroke="#3b82f6" stroke-width="1" />
+  <text x="909" y="283" text-anchor="middle" class="mono pill" fill="#1d4ed8">Votes: 3 | Quorum: 2</text>
+  <rect x="990" y="268" width="128" height="22" rx="4" fill="#ecfdf5" stroke="#10b981" stroke-width="1" />
+  <text x="1054" y="283" text-anchor="middle" class="mono pill" fill="#047857">ZFS Repl */5m</text>
+
+
+  <!-- ===== NODE 1: pve-01 (x=42..814, y=306..818) ===== -->
+  <rect x="42" y="306" width="772" height="512" rx="6" fill="#f8fafc" stroke="#4f46e5" stroke-width="1.6" />
+  <rect x="42" y="306" width="772" height="34" rx="6" fill="#e0e7ff" />
+  <text x="58" y="328" class="sans item" fill="#1e1b4b">NODE pve-01 <tspan class="mono" fill="#4338ca" font-size="11.5">· 10.10.10.11/24</tspan></text>
+  <text x="480" y="327" text-anchor="end" class="mono dim">vmbr0 · node_exporter :9100</text>
+
+  <!-- CT 100 wg-gateway & SDN Router -->
+  <rect x="58" y="354" width="740" height="84" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.5" />
+  <use href="#i-vpn" x="70" y="362" />
+  <text x="98" y="376" class="mono item" fill="#065f46">CT 100 · wg-gateway &amp; SDN Router</text>
+  <text x="370" y="376" class="mono dim" fill="#047857">Privileged LXC (128MB) · dnsmasq DHCP</text>
+
+  <rect x="70" y="388" width="170" height="22" rx="3" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1" />
+  <text x="155" y="403" text-anchor="middle" class="mono pill" fill="#6b21a8">eth0: 10.10.10.10</text>
+
+  <rect x="248" y="388" width="166" height="22" rx="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="1" />
+  <text x="331" y="403" text-anchor="middle" class="mono pill" fill="#0369a1">eth1: 10.10.20.1</text>
+
+  <rect x="422" y="388" width="166" height="22" rx="3" fill="#ffedd5" stroke="#ea580c" stroke-width="1" />
+  <text x="505" y="403" text-anchor="middle" class="mono pill" fill="#9a3412">eth2: 10.10.30.1</text>
+
+  <rect x="596" y="388" width="190" height="22" rx="3" fill="#d1fae5" stroke="#059669" stroke-width="1.2" />
+  <text x="691" y="403" text-anchor="middle" class="mono pill" fill="#065f46">wg0: 10.10.99.1 (:51820)</text>
+
+  <text x="70" y="427" class="mono pill" fill="#be123c">Zero-Trust iptables: <tspan fill="#9f1239" font-weight="400">DROP vnet30 -&gt; MGMT (ALLOW Traefik 10.10.30.10 only)</tspan></text>
+
+  <!-- Vertical SDN buses -->
+  <line x1="236" y1="438" x2="236" y2="452" stroke="#0284c7" stroke-width="2.2" />
+  <line x1="612" y1="438" x2="612" y2="452" stroke="#ea580c" stroke-width="2.2" />
+
+  <!-- VNet 20: CORE-INFRA on pve-01 -->
+  <rect x="58" y="452" width="360" height="352" rx="5" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5" />
+  <rect x="58" y="452" width="360" height="28" rx="5" fill="#e0f2fe" />
+  <text x="70" y="470" class="mono hdr" fill="#0369a1">VXLAN vnet20 · CORE-INFRA</text>
+  <text x="406" y="470" text-anchor="end" class="mono dim" fill="#0284c7">10.10.20.0/24</text>
+
+  <!-- CT 202 dns-01 -->
+  <rect x="70" y="490" width="336" height="68" rx="4" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.1" />
+  <use href="#i-dns" x="80" y="504" />
+  <text x="110" y="514" class="mono item">CT 202 · dns-01</text>
+  <text x="394" y="514" text-anchor="end" class="mono ip" fill="#0284c7">10.10.20.10</text>
+  <text x="110" y="534" class="mono dim" fill="#334155">Technitium DNS (:53 / :5380)</text>
+  <text x="110" y="549" class="mono dim">Zona *.lab.internal</text>
+
+  <!-- CT 203 step-ca -->
+  <rect x="70" y="566" width="336" height="68" rx="4" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.1" />
+  <use href="#i-key" x="80" y="580" />
+  <text x="110" y="590" class="mono item">CT 203 · step-ca</text>
+  <text x="394" y="590" text-anchor="end" class="mono ip" fill="#0284c7">10.10.20.11</text>
+  <text x="110" y="610" class="mono dim" fill="#334155">Smallstep PKI + ACME (:9000)</text>
+  <text x="110" y="625" class="mono dim">Internal TLS Root/Int CA</text>
+
+  <!-- CT 205 sso-01 -->
+  <rect x="70" y="642" width="336" height="72" rx="4" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.1" />
+  <use href="#i-sso" x="80" y="658" />
+  <text x="110" y="666" class="mono item">CT 205 · sso-01</text>
+  <text x="394" y="666" text-anchor="end" class="mono ip" fill="#0284c7">10.10.20.13</text>
+  <text x="110" y="686" class="mono dim" fill="#334155">Keycloak 26 OIDC (:8080)</text>
+  <text x="110" y="702" class="mono dim">Proxmox SSO + Traefik Auth</text>
+
+  <!-- CT 201 core-app-01 -->
+  <rect x="70" y="722" width="336" height="68" rx="4" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.1" />
+  <use href="#i-cube" x="80" y="736" />
+  <text x="110" y="746" class="mono item">CT 201 · core-app-01</text>
+  <text x="394" y="746" text-anchor="end" class="mono ip" fill="#0284c7">10.10.20.20</text>
+  <text x="110" y="766" class="mono dim" fill="#334155">Ansible Hardened + UFW</text>
+  <text x="110" y="781" class="mono dim">node_exporter :9100</text>
+
+
+  <!-- VNet 30: APP-DMZ on pve-01 -->
+  <rect x="434" y="452" width="364" height="352" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5" />
+  <rect x="434" y="452" width="364" height="28" rx="5" fill="#ffedd5" />
+  <text x="446" y="470" class="mono hdr" fill="#9a3412">VXLAN vnet30 · APP-DMZ</text>
+  <text x="786" y="470" text-anchor="end" class="mono dim" fill="#c2410c">10.10.30.0/24</text>
+
+  <!-- CT 302 traefik-01 -->
+  <rect x="446" y="490" width="340" height="132" rx="4" fill="#ffffff" stroke="#fb923c" stroke-width="1.2" />
+  <use href="#i-proxy" x="456" y="504" />
+  <text x="486" y="514" class="mono item">CT 302 · traefik-01</text>
+  <text x="774" y="514" text-anchor="end" class="mono ip" fill="#ea580c">10.10.30.10</text>
+  <text x="486" y="534" class="mono dim" fill="#334155">Traefik v3 HTTPS Proxy (:80 / :443)</text>
+  <text x="486" y="550" class="mono dim">ACME -&gt; CT 203 | OIDC -&gt; CT 205</text>
+
+  <rect x="458" y="564" width="316" height="46" rx="3" fill="#fff7ed" stroke="#fed7aa" stroke-width="1" />
+  <text x="468" y="582" class="mono dim" fill="#9a3412">HTTPS Routes (.lab.internal):</text>
+  <text x="468" y="599" class="mono pill" fill="#c2410c">pve · traefik · netbox · sso · grafana</text>
+
+  <!-- CT 301 dmz-web-01 -->
+  <rect x="446" y="634" width="340" height="156" rx="4" fill="#ffffff" stroke="#fb923c" stroke-width="1.1" />
+  <use href="#i-web" x="456" y="648" />
+  <text x="486" y="658" class="mono item">CT 301 · dmz-web-01</text>
+  <text x="774" y="658" text-anchor="end" class="mono ip" fill="#ea580c">10.10.30.20</text>
+  <text x="486" y="678" class="mono dim" fill="#334155">DMZ Web Container + UFW</text>
+  <text x="486" y="694" class="mono dim">node_exporter :9100</text>
+
+  <rect x="458" y="712" width="316" height="64" rx="4" fill="#fff1f2" stroke="#e11d48" stroke-width="1.2" />
+  <text x="616" y="732" text-anchor="middle" class="mono pill" fill="#be123c">ZERO-TRUST DMZ ISOLATION</text>
+  <text x="616" y="749" text-anchor="middle" class="mono dim" fill="#9f1239">CT 301 -&gt; 10.10.10.11 (MGMT): DROP</text>
+  <text x="616" y="765" text-anchor="middle" class="mono dim" fill="#9f1239">CT 301 -&gt; 172.28.1.0/24 (LAN): DROP</text>
+
+
+  <!-- ===== INTER-NODE SYNC COLUMN (x=814..946) ===== -->
+  <line x1="820" y1="406" x2="940" y2="406" stroke="#4f46e5" stroke-width="2" marker-start="url(#arr-cyan)" marker-end="url(#arr-cyan)" />
+  <rect x="826" y="382" width="108" height="30" rx="4" fill="#ffffff" stroke="#4f46e5" stroke-width="1.1" />
+  <text x="880" y="395" text-anchor="middle" class="mono wire" fill="#3730a3">Corosync</text>
+  <text x="880" y="407" text-anchor="middle" class="mono dim" fill="#4f46e5">Knet Sync</text>
+
+  <line x1="820" y1="548" x2="940" y2="548" stroke="#059669" stroke-width="2" marker-start="url(#arr-green)" marker-end="url(#arr-green)" />
+  <rect x="826" y="524" width="108" height="30" rx="4" fill="#ffffff" stroke="#059669" stroke-width="1.1" />
+  <text x="880" y="537" text-anchor="middle" class="mono wire" fill="#065f46">ZFS Repl</text>
+  <text x="880" y="549" text-anchor="middle" class="mono dim" fill="#059669">*/5 min</text>
+
+  <line x1="820" y1="690" x2="940" y2="690" stroke="#0284c7" stroke-width="2" stroke-dasharray="5,3" marker-start="url(#arr-cyan)" marker-end="url(#arr-cyan)" />
+  <rect x="826" y="666" width="108" height="30" rx="4" fill="#ffffff" stroke="#0284c7" stroke-width="1.1" />
+  <text x="880" y="679" text-anchor="middle" class="mono wire" fill="#0369a1">VXLAN</text>
+  <text x="880" y="691" text-anchor="middle" class="mono dim" fill="#0284c7">UDP 4789</text>
+
+
+  <!-- ===== NODE 2: pve-02 (x=946..1478, y=306..818) ===== -->
+  <rect x="946" y="306" width="532" height="512" rx="6" fill="#f8fafc" stroke="#4f46e5" stroke-width="1.6" />
+  <rect x="946" y="306" width="532" height="34" rx="6" fill="#e0e7ff" />
+  <text x="962" y="328" class="sans item" fill="#1e1b4b">NODE pve-02 <tspan class="mono" fill="#4338ca" font-size="11.5">· 10.10.10.12/24</tspan></text>
+  <text x="1464" y="327" text-anchor="end" class="mono dim">vmbr0 · node_exporter :9100</text>
+
+  <!-- VNet 20: CORE-INFRA (Cont.) on pve-02 -->
+  <rect x="962" y="354" width="500" height="232" rx="5" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5" />
+  <rect x="962" y="354" width="500" height="28" rx="5" fill="#e0f2fe" />
+  <text x="974" y="372" class="mono hdr" fill="#0369a1">VXLAN vnet20 · CORE-INFRA (Cont.)</text>
+  <text x="1450" y="372" text-anchor="end" class="mono dim" fill="#0284c7">10.10.20.0/24</text>
+
+  <!-- CT 204 netbox-01 -->
+  <rect x="974" y="392" width="476" height="86" rx="4" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.1" />
+  <use href="#i-db" x="984" y="408" />
+  <text x="1014" y="416" class="mono item">CT 204 · netbox-01</text>
+  <text x="1436" y="416" text-anchor="end" class="mono ip" fill="#0284c7">10.10.20.12 (2048 MB)</text>
+  <text x="1014" y="437" class="mono dim" fill="#334155">NetBox v4.7.x DCIM &amp; IPAM Source of Truth (:8000)</text>
+  <text x="1014" y="456" class="mono dim">PostgreSQL 16 + Redis · Prefixes / VLANs / VMs Synced</text>
+
+  <!-- CT 206 mon-01 -->
+  <rect x="974" y="486" width="476" height="88" rx="4" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.1" />
+  <use href="#i-mon" x="984" y="502" />
+  <text x="1014" y="510" class="mono item">CT 206 · mon-01</text>
+  <text x="1436" y="510" text-anchor="end" class="mono ip" fill="#0284c7">10.10.20.14 (1024 MB)</text>
+  <text x="1014" y="531" class="mono dim" fill="#334155">Prometheus (:9090) · PVE Exporter (:9221) · Node Exporters</text>
+  <text x="1014" y="550" class="mono dim" fill="#334155">Grafana (:3000) · Alertmanager (:9093 -&gt; Telegram ProxMon)</text>
+
+  <!-- HA & 3-2-1 Backup Target on pve-02 -->
+  <rect x="962" y="602" width="500" height="202" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="1.5" />
+  <rect x="962" y="602" width="500" height="28" rx="5" fill="#d1fae5" />
+  <text x="974" y="620" class="mono hdr" fill="#065f46">HA FAILOVER &amp; 3-2-1 BACKUP TARGET</text>
+  <text x="1450" y="620" text-anchor="end" class="mono dim" fill="#047857">RTO &amp; RPO Verified</text>
+
+  <!-- CT 101 ha-test -->
+  <rect x="974" y="640" width="476" height="72" rx="4" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.1" />
+  <use href="#i-ha" x="984" y="656" />
+  <text x="1014" y="664" class="mono item">CT 101 · ha-test</text>
+  <text x="1436" y="664" text-anchor="end" class="mono ip" fill="#047857">HA RTO ~120s | RPO 5m</text>
+  <text x="1014" y="684" class="mono dim" fill="#334155">ZFS Replication Target (*/5m)</text>
+  <text x="1014" y="700" class="mono dim">Auto-failover between pve-01 &amp; pve-02</text>
+
+  <!-- vzdump Backup -->
+  <rect x="974" y="720" width="476" height="72" rx="4" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.1" />
+  <use href="#i-vault" x="984" y="736" />
+  <text x="1014" y="744" class="mono item">vzdump (.tar.zst) -&gt; PC-Ops</text>
+  <text x="1436" y="744" text-anchor="end" class="mono ip" fill="#0f766e">Offsite RPO 24h</text>
+  <text x="1014" y="764" class="mono dim" fill="#334155">Daily 14:00 Local Snapshot /var/lib/vz/dump</text>
+  <text x="1014" y="780" class="mono dim">Daily 15:00 rsync over WireGuard -&gt; 10.10.99.3</text>
+
+
+  <!-- ================= BOTTOM LEGEND & SLA BAR (y=850..904) ================= -->
+  <rect x="24" y="850" width="1472" height="54" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" />
+  <text x="44" y="881" class="mono hdr" fill="#475569">LEGEND:</text>
+
+  <line x1="118" y1="877" x2="148" y2="877" stroke="#7e22ce" stroke-width="3" />
+  <text x="156" y="881" class="mono dim" fill="#6b21a8">VLAN 10 MGMT</text>
+
+  <rect x="272" y="871" width="12" height="12" rx="2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" />
+  <text x="292" y="881" class="mono dim" fill="#0369a1">vnet20 CORE</text>
+
+  <rect x="394" y="871" width="12" height="12" rx="2" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5" />
+  <text x="414" y="881" class="mono dim" fill="#9a3412">vnet30 DMZ</text>
+
+  <line x1="510" y1="877" x2="540" y2="877" stroke="#059669" stroke-width="2.5" stroke-dasharray="5,3" />
+  <text x="548" y="881" class="mono dim" fill="#065f46">WireGuard Tunnel</text>
+
+  <line x1="686" y1="877" x2="716" y2="877" stroke="#0d9488" stroke-width="2.2" stroke-dasharray="4,3" />
+  <text x="724" y="881" class="mono dim" fill="#115e59">QDevice / Offsite</text>
+
+  <rect x="862" y="871" width="12" height="12" rx="2" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.5" />
+  <text x="882" y="881" class="mono dim" fill="#9f1239">Zero-Trust DROP</text>
+
+  <!-- Verified SLA Chips -->
+  <rect x="1032" y="864" width="108" height="26" rx="4" fill="#d1fae5" stroke="#059669" stroke-width="1" />
+  <text x="1086" y="881" text-anchor="middle" class="mono pill" fill="#065f46">RTO: ~120s</text>
+
+  <rect x="1148" y="864" width="100" height="26" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1" />
+  <text x="1198" y="881" text-anchor="middle" class="mono pill" fill="#0369a1">ZFS: 5m</text>
+
+  <rect x="1256" y="864" width="112" height="26" rx="4" fill="#ccfbf1" stroke="#0d9488" stroke-width="1" />
+  <text x="1312" y="881" text-anchor="middle" class="mono pill" fill="#115e59">Offsite: 24h</text>
+
+  <rect x="1376" y="864" width="106" height="26" rx="4" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1" />
+  <text x="1429" y="881" text-anchor="middle" class="mono pill" fill="#3730a3">10 LXC + QDev</text>
+</svg>

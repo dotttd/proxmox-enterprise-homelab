@@ -1,0 +1,20 @@
+groups:
+  - name: lab_alerts
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target {{ $labels.instance }} DOWN"
+          description: "Target {{ $labels.instance }} (job {{ $labels.job }}) tidak merespons lebih dari 30 detik."
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RAM Tinggi pada {{ $labels.instance }}"
+          description: "Penggunaan RAM di {{ $labels.instance }} melebihi 85%."
