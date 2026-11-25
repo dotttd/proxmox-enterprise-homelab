@@ -1,18 +1,18 @@
 # Proxmox VE Private Cloud & Automated Infrastructure Lab
 
-Dokumentasi perancangan, otomasi, dan pengujian infrastruktur private cloud berbasis **Proxmox VE** yang dibangun menggunakan perangkat keras terbatas (3 laptop kantor, 1 MikroTik hAP lite, dan 1 workstation `PC-Ops`) dalam kondisi terisolasi penuh dari jaringan produksi kantor.
+Dokumentasi perancangan, otomasi, dan pengujian infrastruktur private cloud berbasis **Proxmox VE** yang dibangun menggunakan perangkat keras terbatas (3 laptop kantor, 1 MikroTik hAP lite, dan 1 workstation `PC-Ops`) dalam kondisi terisolasi penuh dari jaringan operasional kantor.
 
 ---
 
 ## Tujuan & Objective Lab
 
-Lab ini dibangun untuk mempraktikkan siklus lengkap pengelolaan infrastruktur secara nyata—dari isolasi jaringan fisik hingga uji kegagalan node—dengan target berikut:
+Lab ini dibangun untuk mempraktikkan siklus lengkap pengelolaan infrastruktur secara real, mulai dari isolasi jaringan fisik hingga uji kegagalan node dengan target berikut:
 
 1. **Isolasi Jaringan Zero-Trust:** Menjalankan seluruh eksperimen lab tanpa risiko menyentuh jaringan privat kantor (`RFC1918`) maupun memodifikasi OS Windows bawaan perangkat kantor.
 2. **High Availability & Quorum pada Resource Terbatas:** Membangun cluster 2-node Proxmox VE (`3584 MB` RAM/node, non-VT-x) yang tetap mencapai quorum 3 suara melalui QDevice eksternal (`PC-Ops`) dan mendukung replikasi ZFS terjadwal.
 3. **Provisioning & Hardening Otomatis (IaC):** Menghilangkan setup manual container lewat Terraform (`bpg/proxmox`) dan menyamakan baseline keamanan SSH, UFW, serta agent metrik lewat Ansible.
 4. **Layanan Inti Internal Terpusat:** Menyediakan DNS internal (`*.lab.internal`), sertifikat HTTPS otomatis dari CA internal, pencatatan IPAM/DCIM, serta login terpusat (OIDC SSO) untuk Proxmox.
-5. **Observability Dua Lapis & Pemulihan Bencana Terukur:** Memantau metrik internal sekaligus ketersediaan dari luar cluster, menerapkan backup 3-2-1 offsite, serta mengukur langsung angka **RTO**, **RPO**, dan isolasi DMZ lewat simulasi kegagalan.
+5. **Observability Dua Lapis & Pemulihan Bencana Terukur:** Memantau metrik internal sekaligus ketersediaan dari luar cluster, menerapkan backup 3-2-1 offsite, serta mengukur langsung angka **RTO**, **RPO**, dan isolasi DMZ lewat simulasi timeout.
 
 ---
 
@@ -171,36 +171,6 @@ proxmox-enterprise-homelab/
 │       └── pve.yml.example          # Template credential API Proxmox untuk PVE Exporter
 └── packer/                          # Referensi direktori opsional untuk host dengan VT-x aktif
 ```
-
----
-
-## Panduan Replikasi & Keamanan Repository
-
-Seluruh file rahasia dan state lokal (`.env`, `*.tfvars`, `*.tfstate`, `alertmanager.yml`, `pve.yml`, private SSH key, dan sertifikat) dikecualikan lewat [`.gitignore`](./.gitignore) dan diganti template `*.example`.
-
-1. **Konfigurasi Jaringan Edge:** Sesuaikan aturan firewall, static route, dan VLAN pada [`mikrotik/mikrotik-lab.rsc`](./mikrotik/mikrotik-lab.rsc) dengan subnet WAN lokal.
-2. **Provisioning Container via Terraform:**
-   ```bash
-   cd terraform
-   cp terraform.tfvars.example terraform.tfvars   # Isi endpoint API, token Proxmox & path SSH key
-   terraform init
-   terraform plan
-   terraform apply
-   ```
-3. **Hardening OS & Monitoring Agent via Ansible:**
-   ```bash
-   cd ../ansible
-   ANSIBLE_HOST_KEY_CHECKING=False ansible -i inventory.ini lab_containers -m ping
-   ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini base-hardening.yml
-   ```
-4. **Menjalankan Stack Monitoring (`CT 206`):**
-   ```bash
-   cd ../compose/monitoring
-   cp .env.example .env
-   cp pve.yml.example pve.yml
-   cp alertmanager.yml.example alertmanager.yml
-   docker compose up -d
-   ```
 
 ---
 
