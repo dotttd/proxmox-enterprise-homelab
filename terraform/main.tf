@@ -56,20 +56,20 @@ resource "proxmox_virtual_environment_container" "lxc" {
 }
 
 # Generate Ansible inventory secara otomatis dari hasil provisioning Terraform
+# Default menggunakan user Day-2 (sysadmin); untuk container baru jalankan bootstrap.yml terlebih dahulu
 resource "local_file" "ansible_inventory" {
   filename = "${path.module}/../ansible/inventory.ini"
-  content = join("\n", concat(
+  content = "${join("\n", concat(
     ["[lab_containers]"],
     [
-      for name, ct in var.containers :
-      "${name} ansible_host=${split("/", ct.ip_cidr)[0]} ansible_user=root ansible_ssh_private_key_file=~/.ssh/id_lab"
+      for name in sort(keys(var.containers)) :
+      "${name} ansible_host=${split("/", var.containers[name].ip_cidr)[0]}"
+    ],
+    [
+      "",
+      "[lab_containers:vars]",
+      "ansible_user=${var.ansible_user}",
+      "ansible_ssh_private_key_file=${var.ansible_ssh_private_key_file}"
     ]
-  ))
-}
-
-output "container_ips" {
-  description = "Daftar IP Container yang dibuat"
-  value = {
-    for name, ct in var.containers : name => split("/", ct.ip_cidr)[0]
-  }
+  ))}\n"
 }

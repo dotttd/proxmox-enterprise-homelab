@@ -2,21 +2,21 @@
 
 Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil verifikasi lab Proxmox VE dari hari pertama hingga selesai.
 
-## Ringkasan Status Project (per 2026-11-25 14:04 WIB)
+## Ringkasan Status Project (per 2026-11-26 10:06 WIB)
 
 - **Fase 0 — Selesai:** Admin Workstation WSL2 Ubuntu, `Ansible 2.20.1`, `Packer v1.16.2`, `Terraform v1.17.2`, dan struktur repo.
 - **Fase 1 — Selesai:** MikroTik Lab (`RB941-2nD`, RouterOS `6.49.18`) terisolasi (`PRIVATE_OFFICE` + NAT `masquerade`), Cluster `pve-01` & `pve-02` + ZFS `zfs-data` + `PC-Ops` QDevice (`Total votes: 3`), WireGuard di `CT 100`, dan Proxmox SDN VXLAN (`labzone`, `vnet20`, `vnet30`).
-- **Fase 2 — Selesai:** Provisioning LXC via `terraform/` dan hardening OS via `ansible/`.
+- **Fase 2 — Selesai:** Provisioning LXC via `terraform/` dan hardening OS via `ansible/` (termasuk pemisahan Day-0 `bootstrap.yml` vs Day-2 `site.yml`).
 - **Fase 3 — Selesai:** **Technitium DNS** (`10.10.20.10`), **Step-CA PKI/ACME** (`10.10.20.11`), **Traefik v3.2.3** (`10.10.30.10`), **NetBox v4.7** (`10.10.20.12`, 4 prefix IPAM terisi), dan **Keycloak 26.0 SSO/OIDC** (`10.10.20.13`, `dodi@keycloak` Administrator Proxmox).
 - **Fase 4 — Selesai:**
-  - [x] **Step 4.1:** Monitoring di `mon-01` (`10.10.20.14`): Prometheus, Grafana (`1860` & `10347`), Alertmanager, PVE Exporter.
+  - [x] **Step 4.1:** Monitoring di `mon-01` (`10.10.20.14`): Prometheus (11 target `node_exporter` termasuk `CT 100`), Grafana (`1860` & `10347`), Alertmanager (Node Down, CPU, RAM, Disk), PVE Exporter.
   - [x] **Step 4.2:** **Uptime Kuma** (`PC-Ops` `:3001`) + Bot Telegram **`ProxMon`**.
-  - [x] **Step 4.3:** Backup harian `vzdump` + `rsync` offsite ke `PC-Ops:/backups/pve-offsite/` (cronjob `15:00` WIB).
+  - [x] **Step 4.3:** Backup harian `vzdump` + `rsync` offsite per-node (`pve-01` & `pve-02`) ke `PC-Ops:/backups/pve-offsite/<node>/` (cronjob `15:00` WIB via `ansible/infra-coverage.yml`).
   - [x] **Step 4.4:** Uji **Zero-Trust** (`<OFFICE_GW>` & `10.10.10.11:8006` diblokir dari `dmz-web-01`, dengan pengecualian `traefik-01`), **DR Restore `CT 101`**, dan **HA Failover** (`pve-02` mati → `CT 101` menyala di `pve-01`, **RTO ~2 menit**, **RPO 5 menit ZFS / 24 jam offsite**). Detail di [dr-runbook.md](../dr-runbook.md).
-- **Persiapan Publish GitHub:**
-  - [x] Sanitasi password/token/identifier kantor (`compose/monitoring/`, `.gitignore`, `docs/`, `mikrotik/mikrotik-lab.rsc`) & sinkronisasi *drift* IaC (`variables.tf`, `main.tf`, `base-hardening.yml`, `prometheus.yml`).
-  - [x] Kurasi 14 screenshot bukti di `docs/screenshots/`, pembuatan 2 diagram topologi Light Theme (`SVG` & `PNG`), penulisan ulang `README.md`, dan pembersihan gaya bahasa `docs/`.
-  - [ ] Inisialisasi Git (`git init -b main`) & push ke GitHub Public Repository.
+- **Upgrade Level 1 (CI/CD & IaC Hygiene) — Selesai di Repo (Live Sync Menyusul):**
+  - [x] GitHub Actions CI & Security Gate (`.github/workflows/ci.yml`: `terraform fmt/validate`, `tflint`, `ansible-lint`, `yamllint`, `docker compose config`, `promtool`, `gitleaks`).
+  - [x] Perbaikan gap Terraform→Ansible (`sysadmin` Day-2 inventory, `bootstrap.yml`, `site.yml`), target `CT 100` di `prometheus.yml`, alert CPU/Disk, dan playbook `infra-coverage.yml` untuk offsite `pve-02`.
+  - [ ] Push ke GitHub (`main`) untuk verifikasi CI hijau & eksekusi live sync saat node Proxmox online.
 
 ## Arsip Log Harian
 
@@ -32,3 +32,4 @@ Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil ver
 | **2026-11-23** | Fase 3–4 | **Fase 3 selesai:** **Keycloak 26** (`CT 205`, fix `UID 1000`, tanpa OTP, OIDC `dodi@keycloak` full admin); **Step 4.1 selesai** (`mon-01` `CT 206`, Prometheus/Grafana, fix token `pve-exporter`); **Step 4.2 selesai** (`Uptime Kuma` di `PC-Ops` + fix `Alertmanager` `default-null` + Telegram `ProxMon`); **Step 4.3** setup backup `vzdump` + `rsync` offsite jam `15:00`. | [2026-11-23.md](./2026-11-23.md) |
 | **2026-11-24** | Fase 4 | **Fase 4 selesai:** Verifikasi backup `PC-Ops` (**Step 4.3**); **Step 4.4** lolos uji **Zero-Trust** (fix `chrony`, SSL renew, & `iptables` pengecualian Traefik di `CT 100`), **DR Restore `CT 101`**, dan **HA Failover** (**RTO ~2 menit**); update [dr-runbook.md](../dr-runbook.md) & [README.md](../../README.md). | [2026-11-24.md](./2026-11-24.md) |
 | **2026-11-25** | Finalisasi | Sanitasi public repo & sinkronisasi drift IaC; kurasi 14 screenshot; fix NetBox `502 Bad Gateway` & isi 4 prefix IPAM; buat 2 diagram topologi Light Theme (`SVG`/`PNG`); tulis ulang `README.md` & rapikan gaya bahasa `docs/`. | [2026-11-25.md](./2026-11-25.md) |
+| **2026-11-26** | Level 1 Upgrade | Pasang GitHub Actions CI/CD & Gitleaks (`.github/workflows/ci.yml`), pisahkan Ansible Day-0 (`bootstrap.yml`) vs Day-2 (`site.yml`), tambah target `CT 100` & alert CPU/Disk, serta playbook offsite `pve-01`/`pve-02` (`infra-coverage.yml`). | [2026-11-26.md](./2026-11-26.md) |

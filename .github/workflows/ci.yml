@@ -1,0 +1,139 @@
+name: Infrastructure CI & Security Gate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  terraform:
+    name: Terraform Format, Validate & TFLint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive -diff
+
+      - name: Terraform init (no backend)
+        working-directory: terraform
+        run: terraform init -backend=false
+
+      - name: Terraform validate
+        working-directory: terraform
+        run: terraform validate
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v4
+
+      - name: Run TFLint
+        run: |
+          tflint --init --config="${GITHUB_WORKSPACE}/.tflint.hcl"
+          tflint --chdir=terraform --config="${GITHUB_WORKSPACE}/.tflint.hcl"
+
+  ansible:
+    name: Ansible Lint & Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible & Linters
+        run: |
+          python -m pip install --upgrade pip
+          pip install ansible-core ansible-lint yamllint
+
+      - name: Install required Ansible collections
+        run: ansible-galaxy collection install -r ansible/requirements.yml
+
+      - name: Run ansible-lint
+        run: >-
+          ansible-lint -c .ansible-lint
+          ansible/bootstrap.yml
+          ansible/base-hardening.yml
+          ansible/site.yml
+          ansible/infra-coverage.yml
+
+      - name: Run ansible-playbook syntax checks
+        working-directory: ansible
+        run: |
+          ansible-playbook -i inventory.ini --syntax-check bootstrap.yml
+          ansible-playbook -i inventory.ini --syntax-check site.yml
+          ansible-playbook -i inventory-infra.ini.example --syntax-check infra-coverage.yml
+
+  yaml-and-monitoring:
+    name: YAML Lint, Compose & Prometheus Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install yamllint
+        run: pip install yamllint
+
+      - name: Run yamllint
+        run: yamllint -c .yamllint.yml .github ansible compose
+
+      - name: Validate Docker Compose monitoring stack
+        env:
+          GF_SECURITY_ADMIN_PASSWORD: ci-validation-dummy-password
+        run: docker compose -f compose/monitoring/docker-compose.yml config -q
+
+      - name: Validate Prometheus config and alert rules (promtool)
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "${GITHUB_WORKSPACE}/compose/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+            -v "${GITHUB_WORKSPACE}/compose/monitoring/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro" \
+            prom/prometheus:latest check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint promtool \
+            -v "${GITHUB_WORKSPACE}/compose/monitoring/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro" \
+            prom/prometheus:latest check rules /etc/prometheus/alert-rules.yml
+
+  security-gitleaks:
+    name: Secret Scanning (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Gitleaks
+        env:
+          GITLEAKS_VERSION: "8.21.2"
+        run: |
+          BASE_URL="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          curl -sSfL "${BASE_URL}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+
+      - name: Scan repository and git history for secrets
+        run: gitleaks detect --source . --config .gitleaks.toml --verbose --redact

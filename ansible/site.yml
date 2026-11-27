@@ -1,0 +1,4 @@
+---
+# Main Day-2 Entrypoint Playbook (idempoten, berjalan dengan user `sysadmin` dari inventory.ini)
+- name: Jalankan Base Hardening & Monitoring Agent pada seluruh LXC Lab
+  ansible.builtin.import_playbook: base-hardening.yml

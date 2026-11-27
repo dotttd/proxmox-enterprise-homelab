@@ -1,0 +1,87 @@
+---
+# Infra Coverage Playbook (dijalankan dengan `-i inventory-infra.ini`)
+# 1. Memastikan CT 100 (wg-gateway) menjalankan prometheus-node-exporter (:9100)
+# 2. Memastikan KEDUA node Proxmox (pve-01 & pve-02) menyinkronkan backup vzdump ke PC-Ops
+#    pada direktori per-node (/backups/pve-offsite/<node>/) agar tidak saling menimpa.
+
+- name: Pastikan Node Exporter aktif di CT 100 (wg-gateway)
+  hosts: gateway
+  become: false
+
+  tasks:
+    - name: Install prometheus-node-exporter di wg-gateway
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        name:
+          - prometheus-node-exporter
+        state: present
+
+    - name: Pastikan layanan prometheus-node-exporter berjalan dan enabled
+      ansible.builtin.service:
+        name: prometheus-node-exporter
+        state: started
+        enabled: true
+
+- name: Konfigurasi Offsite Backup Sync (rsync) pada pve-01 dan pve-02
+  hosts: pve_nodes
+  become: false
+
+  vars:
+    offsite_host: "10.10.99.3"
+    offsite_user: "root"
+    offsite_base_dir: "/backups/pve-offsite"
+    offsite_ssh_key: "/root/.ssh/id_backup"
+    pve_dump_dir: "/var/lib/vz/dump/"
+    offsite_cron_hour: "15"
+    offsite_cron_minute: "0"
+
+  tasks:
+    - name: Install rsync pada node Proxmox
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        name:
+          - rsync
+        state: present
+
+    - name: Pastikan direktori /usr/local/sbin tersedia
+      ansible.builtin.file:
+        path: /usr/local/sbin
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Deploy skrip sinkronisasi offsite backup per-node
+      ansible.builtin.copy:
+        dest: /usr/local/sbin/pve-offsite-sync.sh
+        owner: root
+        group: root
+        mode: "0750"
+        content: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          NODE_NAME="$(hostname -s)"
+          SSH_OPTS="-i {{ offsite_ssh_key }} -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
+          REMOTE_DIR="{{ offsite_base_dir }}/${NODE_NAME}/"
+
+          if [[ ! -f "{{ offsite_ssh_key }}" ]]; then
+            echo "ERROR: SSH key {{ offsite_ssh_key }} belum tersedia pada ${NODE_NAME}" >&2
+            exit 1
+          fi
+
+          ssh ${SSH_OPTS} "{{ offsite_user }}@{{ offsite_host }}" "mkdir -p '${REMOTE_DIR}'"
+          rsync -avP --delete -e "ssh ${SSH_OPTS}" \
+            "{{ pve_dump_dir }}" \
+            "{{ offsite_user }}@{{ offsite_host }}:${REMOTE_DIR}"
+
+    - name: Jadwalkan cron sinkronisasi offsite harian (15:00 WIB)
+      ansible.builtin.cron:
+        name: "Proxmox Offsite Backup Sync to PC-Ops"
+        user: root
+        hour: "{{ offsite_cron_hour }}"
+        minute: "{{ offsite_cron_minute }}"
+        job: "/usr/local/sbin/pve-offsite-sync.sh >> /var/log/pve-offsite-sync.log 2>&1"
+        state: present

@@ -1,5 +1,7 @@
 # Proxmox VE Private Cloud & Automated Infrastructure Lab
 
+[![Infrastructure CI & Security Gate](https://github.com/dotttd/proxmox-enterprise-homelab/actions/workflows/ci.yml/badge.svg)](https://github.com/dotttd/proxmox-enterprise-homelab/actions/workflows/ci.yml)
+
 Dokumentasi perancangan, otomasi, dan pengujian infrastruktur private cloud berbasis **Proxmox VE** yang dibangun menggunakan perangkat keras terbatas (3 laptop kantor, 1 MikroTik hAP lite, dan 1 workstation `PC-Ops`) dalam kondisi terisolasi penuh dari jaringan operasional kantor.
 
 ---
@@ -29,8 +31,9 @@ Membangun fondasi jaringan terisolasi, cluster 2-node, dan akses remote terenkri
 
 ### Tahap 2 — Infrastructure as Code (`Terraform`) & Hardening (`Ansible`) `[x]`
 Mengotomatiskan pembuatan container LXC dan standar keamanan OS:
-- **Declarative Provisioning (`terraform/`):** Konfigurasi [`terraform/main.tf`](./terraform/main.tf) dan [`terraform/variables.tf`](./terraform/variables.tf) (`bpg/proxmox`) membuat LXC pada storage `zfs-data`, menyuntikkan DNS internal (`10.10.20.10`) dan SSH public key, lalu otomatis menghasilkan [`ansible/inventory.ini`](./ansible/inventory.ini).
-- **Automated Base Hardening (`ansible/`):** Playbook [`ansible/base-hardening.yml`](./ansible/base-hardening.yml) membuat user non-root `sysadmin` (sudo NOPASSWD), menonaktifkan `PermitRootLogin` & `PasswordAuthentication`, mengaktifkan **UFW** (`default deny incoming`) dengan pemetaan port per layanan (`host_service_ports`), serta memasang `prometheus-node-exporter`.
+- **Declarative Provisioning (`terraform/`):** Konfigurasi [`terraform/main.tf`](./terraform/main.tf), [`terraform/variables.tf`](./terraform/variables.tf), dan [`terraform/outputs.tf`](./terraform/outputs.tf) (`bpg/proxmox`) membuat LXC pada storage `zfs-data`, menyuntikkan DNS internal (`10.10.20.10`) dan SSH public key, lalu otomatis menghasilkan [`ansible/inventory.ini`](./ansible/inventory.ini) dengan user Day-2 (`sysadmin`).
+- **Day-0 Bootstrap & Day-2 Idempotent Hardening (`ansible/`):** Playbook [`ansible/bootstrap.yml`](./ansible/bootstrap.yml) (sekali pakai sebagai `root` pada LXC baru) menyiapkan akun `sysadmin` + sudo + SSH key, kemudian [`ansible/site.yml`](./ansible/site.yml) (mengimpor [`ansible/base-hardening.yml`](./ansible/base-hardening.yml)) berjalan idempoten sebagai `sysadmin` untuk menonaktifkan `PermitRootLogin` & `PasswordAuthentication`, mengaktifkan **UFW** (`default deny incoming`) dengan pemetaan port per layanan (`host_service_ports`), serta memasang `prometheus-node-exporter`.
+- **CI/CD Quality & Security Gate (`.github/workflows/ci.yml`):** GitHub Actions memvalidasi setiap perubahan dengan `terraform fmt/validate`, `tflint`, `ansible-lint`, `ansible-playbook --syntax-check`, `yamllint`, `docker compose config`, `promtool`, dan `gitleaks`.
 
 ### Tahap 3 — Layanan Inti Internal (DNS, PKI/HTTPS, IPAM, & SSO) `[x]`
 Membangun layanan infrastruktur internal pada zona `VNet 20 (CORE-INFRA)` dan `VNet 30 (APP-DMZ)`:
@@ -41,9 +44,9 @@ Membangun layanan infrastruktur internal pada zona `VNet 20 (CORE-INFRA)` dan `V
 
 ### Tahap 4 — Observability, Backup 3-2-1, & Chaos/DR Testing `[x]`
 Memastikan visibilitas layanan, cadangan data offsite, dan validasi ketahanan sistem:
-- **Step 4.1 — Internal White-Box Monitoring (`CT 206 mon-01`):** Stack [`compose/monitoring/docker-compose.yml`](./compose/monitoring/docker-compose.yml) di `pve-02` menjalankan **Prometheus** (10 target `node_exporter` + `pve-exporter`), **Grafana** (`https://grafana.lab.internal`, dashboard `1860` & `10347`), dan **Alertmanager**.
+- **Step 4.1 — Internal White-Box Monitoring (`CT 206 mon-01`):** Stack [`compose/monitoring/docker-compose.yml`](./compose/monitoring/docker-compose.yml) di `pve-02` menjalankan **Prometheus** (11 target `node_exporter` termasuk `CT 100 wg-gateway` + `pve-exporter`), **Grafana** (`https://grafana.lab.internal`, dashboard `1860` & `10347`), dan **Alertmanager** (aturan `InstanceDown`, `HighCpuUsage`, `HighMemoryUsage`, dan `HighDiskUsage`).
 - **Step 4.2 — Out-of-Band Monitoring & Alerting (`PC-Ops`):** Menjalankan **Uptime Kuma** (`10.10.99.3:3001`) di luar cluster Proxmox agar tetap melapor saat seluruh cluster mati; baik Uptime Kuma maupun Alertmanager terhubung ke Bot Telegram **`ProxMon`**.
-- **Step 4.3 — Backup 3-2-1 (`vzdump` + `rsync` Offsite):** Kombinasi ZFS live (`zfs-data`), backup terjadwal lokal `vzdump` (`.tar.zst`, *Keep Last: 2*), dan sinkronisasi harian `rsync -avP` via SSH/WireGuard ke `PC-Ops:/backups/pve-offsite/` setiap pukul `15:00` WIB.
+- **Step 4.3 — Backup 3-2-1 (`vzdump` + `rsync` Offsite):** Kombinasi ZFS live (`zfs-data`), backup terjadwal lokal `vzdump` (`.tar.zst`, *Keep Last: 2*), dan sinkronisasi harian `rsync -avP` via SSH/WireGuard dari kedua node (`pve-01` & `pve-02`) ke direktori per-node `PC-Ops:/backups/pve-offsite/<node>/` setiap pukul `15:00` WIB (dikelola lewat [`ansible/infra-coverage.yml`](./ansible/infra-coverage.yml)).
 - **Step 4.4 — Chaos, DR, & Security Testing:**
   - **Zero-Trust DMZ:** Memasang `iptables -I FORWARD -i eth2 ! -s 10.10.30.10 -d 10.10.10.0/24 -j DROP` di `CT 100` (mengecualikan `traefik-01`) dan menguji blokir dari `dmz-web-01` ke LAN kantor maupun Proxmox MGMT.
   - **Restore Backup:** Menghapus paksa `CT 101` lalu memulihkannya penuh dari arsip `.tar.zst` ke `zfs-data`.
@@ -140,31 +143,43 @@ Detail prosedur pemulihan tersedia di [`docs/dr-runbook.md`](./docs/dr-runbook.m
 ```text
 proxmox-enterprise-homelab/
 ├── README.md                        # Tujuan lab, 4 tahap pengerjaan, inventaris & hasil uji DR
-├── GEMINI.md                        # Guardrail eksekusi step-by-step workspace
 ├── .gitignore                       # Pengecualian file sensitif (.tfvars, .env, keys, tfstate, alertmanager.yml)
+├── .github/
+│   └── workflows/
+│       └── ci.yml                   # GitHub Actions CI: Terraform, TFLint, Ansible-Lint, YAML/Promtool, Gitleaks
+├── .tflint.hcl                      # Konfigurasi TFLint (preset recommended)
+├── .yamllint.yml                    # Konfigurasi yamllint lintas workflow, Ansible & Compose
+├── .ansible-lint                    # Konfigurasi ansible-lint (profile production)
+├── .gitleaks.toml                   # Aturan secret scanning Gitleaks (+ allowlist placeholder .example)
 ├── docs/
 │   ├── topology-physical.png        # Topologi 1: Jaringan fisik kantor, MikroTik & layer VMware (PNG/SVG)
 │   ├── topology-logical.png         # Topologi 2: Cluster, SDN VXLAN, LXC & WireGuard (PNG/SVG)
 │   ├── network-design.md            # Detail segmen VLAN/VXLAN, IPAM, port fisik & matriks firewall
-│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-11)
+│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-12)
 │   ├── dr-runbook.md                # Prosedur pemulihan bencana & hasil uji RTO/RPO
-│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-11-25)
+│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-11-26)
 │   └── screenshots/                 # 14 screenshot verifikasi Tahap 1 hingga Tahap 4
 ├── mikrotik/
 │   └── mikrotik-lab.rsc             # Export konfigurasi RouterOS MikroTik Lab (sanitized)
 ├── terraform/
 │   ├── providers.tf                 # Konfigurasi provider `bpg/proxmox` & `local`
 │   ├── variables.tf                 # Definisi variabel & spesifikasi container LXC
+│   ├── outputs.tf                   # Output daftar IP LXC yang di-provision
 │   ├── terraform.tfvars.example     # Template konfigurasi Terraform tanpa credential
 │   └── main.tf                      # Provisioning LXC `zfs-data` + auto-generate `ansible/inventory.ini`
 ├── ansible/
 │   ├── ansible.cfg                  # Konfigurasi SSH & privilege escalation Ansible
-│   ├── base-hardening.yml           # Hardening SSH, user `sysadmin`, UFW dinamis & `node_exporter`
-│   └── inventory.ini                # Inventory host LXC (ter-generate otomatis oleh Terraform)
+│   ├── requirements.yml             # Daftar koleksi Ansible (`ansible.posix`, `community.general`)
+│   ├── bootstrap.yml                # Day-0 bootstrap user `sysadmin` via `root` pada LXC baru
+│   ├── base-hardening.yml           # Hardening SSH, `sysadmin`, UFW dinamis & `node_exporter`
+│   ├── site.yml                     # Entrypoint Day-2 idempoten (`sysadmin`)
+│   ├── infra-coverage.yml           # Coverage `node_exporter` `CT 100` & offsite `rsync` `pve-01`/`pve-02`
+│   ├── inventory.ini                # Inventory LXC Day-2 (ter-generate otomatis oleh Terraform)
+│   └── inventory-infra.ini.example  # Template inventory node Proxmox & gateway (`CT 100`)
 ├── compose/
 │   └── monitoring/
 │       ├── docker-compose.yml       # Stack Prometheus, Alertmanager, PVE Exporter & Grafana
-│       ├── prometheus.yml           # Target scrape PVE Exporter & 10 Node Exporters
+│       ├── prometheus.yml           # Target scrape PVE Exporter & 11 Node Exporters (termasuk CT 100)
 │       ├── alert-rules.yml          # Aturan alert node down, CPU, memori & storage
 │       ├── .env.example             # Template credential Grafana
 │       ├── alertmanager.yml.example # Template konfigurasi Telegram bot alert
@@ -176,6 +191,6 @@ proxmox-enterprise-homelab/
 
 ## Dokumentasi Pendukung
 - [Network Design & IPAM](./docs/network-design.md) — Alokasi port fisik, matriks firewall, routing SDN, dan konfigurasi DNS internal.
-- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-11*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
+- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-12*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
 - [Disaster Recovery Runbook](./docs/dr-runbook.md) — Prosedur failover, restore `vzdump`/offsite, pemulihan `chrony`/ACME, dan hasil uji RTO/RPO.
 - [Daily Progress & Troubleshooting Log](./docs/progress/README.md) — Rekam jejak penyelesaian masalah harian selama proses build.

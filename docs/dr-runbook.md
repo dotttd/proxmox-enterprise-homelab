@@ -34,13 +34,14 @@ Prosedur pemulihan layanan, hasil uji RTO/RPO, dan pengecekan keamanan untuk clu
 3. Nyalakan container dan cek konektivitas jaringan (`vnet20`/`vnet30`).
 
 ### B. Ambil Arsip dari Offsite `PC-Ops` (Jika Storage Lokal Rusak)
+Skrip `/usr/local/sbin/pve-offsite-sync.sh` (dikelola lewat `ansible/infra-coverage.yml`) menyinkronkan backup dari `pve-01` dan `pve-02` ke direktori terpisah `/backups/pve-offsite/<node>/` di `PC-Ops` (`10.10.99.3`) agar arsip antar node tidak saling menimpa.
 1. Cek ketersediaan arsip di `PC-Ops` (`10.10.99.3`):
    ```bash
-   ssh -i /root/.ssh/id_backup root@10.10.99.3 "ls -lh /backups/pve-offsite/"
+   ssh -i /root/.ssh/id_backup root@10.10.99.3 "ls -lh /backups/pve-offsite/ /backups/pve-offsite/pve-01/ /backups/pve-offsite/pve-02/"
    ```
-2. Salin arsip yang dibutuhkan kembali ke `/var/lib/vz/dump/` di `pve-01`:
+2. Salin arsip yang dibutuhkan kembali ke `/var/lib/vz/dump/` di node target (`pve-01` atau `pve-02`):
    ```bash
-   rsync -avP -e "ssh -i /root/.ssh/id_backup" root@10.10.99.3:/backups/pve-offsite/<nama-file>.tar.zst /var/lib/vz/dump/
+   rsync -avP -e "ssh -i /root/.ssh/id_backup" root@10.10.99.3:/backups/pve-offsite/<node>/<nama-file>.tar.zst /var/lib/vz/dump/
    ```
 3. Jalankan restore ke `zfs-data` via Web UI atau `pct restore <CTID> /var/lib/vz/dump/<nama-file>.tar.zst --storage zfs-data`.
 

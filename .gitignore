@@ -13,6 +13,7 @@ packer_cache/
 
 # Ansible
 *.retry
+ansible/inventory-infra.ini
 
 # Secrets & Keys
 .env

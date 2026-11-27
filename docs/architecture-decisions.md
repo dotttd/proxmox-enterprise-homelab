@@ -123,7 +123,7 @@ Catatan keputusan teknis utama di lab ini: kendala yang dihadapi, opsi yang dipe
   - Memisahkan monitoring menjadi 2 lapisan: **internal (white-box)** di `mon-01` (`CT 206` pada `pve-02`: `Prometheus`, `Alertmanager`, `pve-exporter`, `Grafana`) dan **out-of-band (black-box)** di `PC-Ops` (`Uptime Kuma` di luar cluster), keduanya terhubung ke Bot Telegram `ProxMon`.
   - Menerapkan Backup 3-2-1 memakai **ZFS live (`zfs-data`) + `vzdump` lokal (`Keep Last: 2`, ZSTD) + `rsync -avP` over SSH via WireGuard** ke `PC-Ops:/backups/pve-offsite/` (jadwal `15:00` WIB).
 - **Alternatif Ditolak:** Menaruh seluruh monitoring di dalam cluster (tidak bisa mengirim alert jika cluster mati total), atau memaksa instalasi server PBS penuh di node 3.5 GB RAM.
-- **Konsekuensi:** Jika seluruh cluster Proxmox mati, Uptime Kuma di `PC-Ops` tetap mengirim alert Telegram. Karena `rsync` dijalankan dari `pve-01:/var/lib/vz/dump/`, container yang berada di `pve-02` (`CT 204`, `CT 206`) memerlukan job `rsync` tambahan dari `pve-02` agar seluruh backup ikut tersalin offsite.
+- **Konsekuensi:** Jika seluruh cluster Proxmox mati, Uptime Kuma di `PC-Ops` tetap mengirim alert Telegram. Pada revisi Level 1 (`2026-11-26`), `ansible/infra-coverage.yml` memperluas sinkronisasi `rsync` ke kedua node (`pve-01` & `pve-02`) dengan direktori terpisah `/backups/pve-offsite/<node>/` agar backup `CT 204` (`netbox-01`) dan `CT 206` (`mon-01`) ikut tersalin offsite tanpa saling menghapus arsip antar node.
 
 ---
 
@@ -139,3 +139,18 @@ Catatan keputusan teknis utama di lab ini: kendala yang dihadapi, opsi yang dipe
   - Menyinkronkan waktu node Proxmox via **`chrony`** (`chronyc makestep`) sebelum menerbitkan ulang sertifikat ACME di `CT 302`.
 - **Alternatif Ditolak:** Memblokir seluruh subnet `eth2 -> 10.10.10.0/24` tanpa pengecualian (memutus `https://pve.lab.internal`), atau memindahkan Traefik keluar dari `vnet30`.
 - **Konsekuensi:** Workload DMZ (`dmz-web-01`) terblokir menuju LAN kantor (`<OFFICE_LAN_SUBNET>`) maupun Proxmox MGMT (`10.10.10.0/24`), sementara Reverse Proxy (`traefik-01`) tetap beroperasi normal.
+
+---
+
+## ADR-12: Pemisahan Ansible Day-0 Bootstrap vs Day-2 Idempotency & CI/CD Quality Gate
+
+- **Tanggal:** `2026-11-26` | **Status:** `Accepted` *(Implemented)*
+- **Konteks:**
+  1. `terraform/main.tf` sebelumnya menghasilkan `ansible/inventory.ini` dengan `ansible_user=root`, sementara `ansible/base-hardening.yml` menonaktifkan `PermitRootLogin` dan membuat user `sysadmin`. Akibatnya, eksekusi ulang Ansible (`ansible -m ping` / re-run hardening) gagal dengan `Permission denied`.
+  2. Validasi Terraform, Ansible, YAML, Prometheus rules, dan pemindaian secret sebelumnya hanya dijalankan manual di lokal tanpa gate otomatis di GitHub.
+- **Keputusan:**
+  - Mengubah output `ansible/inventory.ini` di `terraform/main.tf` agar default memakai `ansible_user=sysadmin` melalui `[lab_containers:vars]`, serta memisahkan `output "container_ips"` ke `terraform/outputs.tf`.
+  - Memisahkan alur Ansible menjadi **Day-0 (`ansible/bootstrap.yml`)** yang melakukan override `ansible_user: root` untuk menyiapkan akun `sysadmin` + `sudo` + SSH key pada LXC baru, dan **Day-2 (`ansible/site.yml` → `base-hardening.yml`)** yang idempoten memakai `sysadmin` + `become: true` sebelum mematikan `PermitRootLogin`.
+  - Menambahkan GitHub Actions workflow `.github/workflows/ci.yml` yang menjalankan `terraform fmt/validate`, `tflint`, `ansible-lint`, `ansible-playbook --syntax-check`, `yamllint`, `docker compose config`, `promtool`, dan `gitleaks` pada setiap `push`/`pull_request` ke `main`.
+- **Alternatif Ditolak:** Membiarkan `PermitRootLogin yes` demi kenyamanan Ansible (menurunkan postur keamanan), atau menyimpan dua file inventory terpisah untuk host yang sama (rawan *drift*).
+- **Konsekuensi:** Provisioning container baru cukup menjalankan urutan `terraform apply` → `ansible-playbook bootstrap.yml` → `ansible-playbook site.yml`, dan seluruh eksekusi Day-2 selanjutnya berjalan idempoten dengan `sysadmin`; setiap perubahan kode otomatis tervalidasi oleh CI/CD sebelum atau saat masuk branch `main`.

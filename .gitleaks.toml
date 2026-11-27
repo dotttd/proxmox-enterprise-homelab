@@ -1,0 +1,13 @@
+title = "Gitleaks configuration for proxmox-enterprise-homelab"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allow documented Indonesian template placeholders in example files"
+paths = [
+  '''\.example$''',
+]
+regexes = [
+  '''GANTI_DENGAN_[A-Z0-9_]+''',
+]

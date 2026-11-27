@@ -10,6 +10,15 @@ groups:
           summary: "Target {{ $labels.instance }} DOWN"
           description: "Target {{ $labels.instance }} (job {{ $labels.job }}) tidak merespons lebih dari 30 detik."
 
+      - alert: HighCpuUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU Tinggi pada {{ $labels.instance }}"
+          description: "Penggunaan CPU di {{ $labels.instance }} melebihi 85% selama 5 menit."
+
       - alert: HighMemoryUsage
         expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
         for: 1m
@@ -18,3 +27,14 @@ groups:
         annotations:
           summary: "RAM Tinggi pada {{ $labels.instance }}"
           description: "Penggunaan RAM di {{ $labels.instance }} melebihi 85%."
+
+      - alert: HighDiskUsage
+        expr: >-
+          (1 - (node_filesystem_avail_bytes{mountpoint="/",fstype!="tmpfs"}
+          / node_filesystem_size_bytes{mountpoint="/",fstype!="tmpfs"})) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Storage Hampir Penuh pada {{ $labels.instance }}"
+          description: "Penggunaan disk root (/) di {{ $labels.instance }} melebihi 85%."

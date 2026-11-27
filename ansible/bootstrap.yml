@@ -1,0 +1,51 @@
+---
+# Day-0 Bootstrap Playbook (jalankan sekali setelah `terraform apply` pada LXC baru)
+# Playbook ini login sebagai `root` untuk menyiapkan akun `sysadmin` + sudo + SSH key
+# sebelum `site.yml` menonaktifkan `PermitRootLogin`.
+- name: Day-0 Bootstrap akses non-root sysadmin untuk LXC baru
+  hosts: lab_containers
+  become: false
+
+  vars:
+    ansible_user: root
+    admin_user: sysadmin
+    ssh_pub_key_path: "~/.ssh/id_lab.pub"
+
+  tasks:
+    - name: Install paket prasyarat bootstrap (sudo & openssh-server)
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        name:
+          - sudo
+          - openssh-server
+        state: present
+
+    - name: Pastikan layanan SSH berjalan
+      ansible.builtin.service:
+        name: ssh
+        state: started
+        enabled: true
+
+    - name: Buat user non-root sysadmin dengan akses sudo
+      ansible.builtin.user:
+        name: "{{ admin_user }}"
+        shell: /bin/bash
+        groups: sudo
+        append: true
+        create_home: true
+
+    - name: Beri izin sudo NOPASSWD untuk sysadmin (khusus lab)
+      ansible.builtin.copy:
+        dest: "/etc/sudoers.d/{{ admin_user }}"
+        content: "{{ admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+        owner: root
+        group: root
+        mode: "0440"
+        validate: "/usr/sbin/visudo -cf %s"
+
+    - name: Pasang SSH Public Key untuk user sysadmin
+      ansible.posix.authorized_key:
+        user: "{{ admin_user }}"
+        state: present
+        key: "{{ lookup('ansible.builtin.file', ssh_pub_key_path) }}"

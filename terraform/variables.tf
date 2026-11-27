@@ -16,6 +16,18 @@ variable "ssh_public_key_path" {
   default     = "~/.ssh/id_lab.pub"
 }
 
+variable "ansible_user" {
+  description = "User SSH default untuk operasional Day-2 Ansible setelah bootstrap"
+  type        = string
+  default     = "sysadmin"
+}
+
+variable "ansible_ssh_private_key_file" {
+  description = "Path ke private key SSH untuk koneksi Ansible"
+  type        = string
+  default     = "~/.ssh/id_lab"
+}
+
 variable "template_file_id" {
   description = "ID template LXC di storage local Proxmox"
   type        = string
