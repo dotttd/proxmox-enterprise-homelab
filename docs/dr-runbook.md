@@ -34,7 +34,7 @@ Prosedur pemulihan layanan, hasil uji RTO/RPO, dan pengecekan keamanan untuk clu
 3. Nyalakan container dan cek konektivitas jaringan (`vnet20`/`vnet30`).
 
 ### B. Ambil Arsip dari Offsite `PC-Ops` (Jika Storage Lokal Rusak)
-Skrip `/usr/local/sbin/pve-offsite-sync.sh` (dikelola lewat `ansible/infra-coverage.yml`) menyinkronkan backup dari `pve-01` dan `pve-02` ke direktori terpisah `/backups/pve-offsite/<node>/` di `PC-Ops` (`10.10.99.3`) agar arsip antar node tidak saling menimpa.
+Skrip `/usr/local/sbin/pve-offsite-sync.sh` (dikelola lewat `ansible/infra-coverage.yml`) menyinkronkan backup dari `pve-01` dan `pve-02` ke direktori terpisah `/backups/pve-offsite/<node>/` di `PC-Ops` (`10.10.99.3`) agar arsip antar node tidak saling menimpa. Untuk efisiensi disk lab, jadwal `vzdump` & cron harian diatur *on-demand* (`Keep Last: 1`) sehingga backup dijalankan manual (*Run now* + `/usr/local/sbin/pve-offsite-sync.sh`) sebelum perubahan besar.
 1. Cek ketersediaan arsip di `PC-Ops` (`10.10.99.3`):
    ```bash
    ssh -i /root/.ssh/id_backup root@10.10.99.3 "ls -lh /backups/pve-offsite/ /backups/pve-offsite/pve-01/ /backups/pve-offsite/pve-02/"

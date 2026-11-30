@@ -33,6 +33,9 @@
     offsite_base_dir: "/backups/pve-offsite"
     offsite_ssh_key: "/root/.ssh/id_backup"
     pve_dump_dir: "/var/lib/vz/dump/"
+    # Default false (on-demand/manual via /usr/local/sbin/pve-offsite-sync.sh) untuk hemat disk;
+    # set `-e offsite_cron_enabled=true` jika ingin menjadwalkan cron harian jam 15:00 WIB.
+    offsite_cron_enabled: false
     offsite_cron_hour: "15"
     offsite_cron_minute: "0"
 
@@ -77,11 +80,11 @@
             "{{ pve_dump_dir }}" \
             "{{ offsite_user }}@{{ offsite_host }}:${REMOTE_DIR}"
 
-    - name: Jadwalkan cron sinkronisasi offsite harian (15:00 WIB)
+    - name: Kelola cron sinkronisasi offsite harian (default nonaktif / on-demand)
       ansible.builtin.cron:
         name: "Proxmox Offsite Backup Sync to PC-Ops"
         user: root
         hour: "{{ offsite_cron_hour }}"
         minute: "{{ offsite_cron_minute }}"
         job: "/usr/local/sbin/pve-offsite-sync.sh >> /var/log/pve-offsite-sync.log 2>&1"
-        state: present
+        state: "{{ 'present' if (offsite_cron_enabled | bool) else 'absent' }}"

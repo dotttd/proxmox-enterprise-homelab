@@ -11,7 +11,7 @@ Dokumentasi perancangan, otomasi, dan pengujian infrastruktur private cloud berb
 Lab ini dibangun untuk mempraktikkan siklus lengkap pengelolaan infrastruktur secara real, mulai dari isolasi jaringan fisik hingga uji kegagalan node dengan target berikut:
 
 1. **Isolasi Jaringan Zero-Trust:** Menjalankan seluruh eksperimen lab tanpa risiko menyentuh jaringan privat kantor (`RFC1918`) maupun memodifikasi OS Windows bawaan perangkat kantor.
-2. **High Availability & Quorum pada Resource Terbatas:** Membangun cluster 2-node Proxmox VE (`3584 MB` RAM/node, non-VT-x) yang tetap mencapai quorum 3 suara melalui QDevice eksternal (`PC-Ops`) dan mendukung replikasi ZFS terjadwal.
+2. **High Availability & Quorum pada Resource Terbatas:** Membangun cluster 2-node Proxmox VE (`5120 MB` / `5 GB` RAM per node; sebelumnya `3584 MB` pada Fase 1–4, non-VT-x) yang tetap mencapai quorum 3 suara melalui QDevice eksternal (`PC-Ops`) dan mendukung replikasi ZFS terjadwal.
 3. **Provisioning & Hardening Otomatis (IaC):** Menghilangkan setup manual container lewat Terraform (`bpg/proxmox`) dan menyamakan baseline keamanan SSH, UFW, serta agent metrik lewat Ansible.
 4. **Layanan Inti Internal Terpusat:** Menyediakan DNS internal (`*.lab.internal`), sertifikat HTTPS otomatis dari CA internal, pencatatan IPAM/DCIM, serta login terpusat (OIDC SSO) untuk Proxmox.
 5. **Observability Dua Lapis & Pemulihan Bencana Terukur:** Memantau metrik internal sekaligus ketersediaan dari luar cluster, menerapkan backup 3-2-1 offsite, serta mengukur langsung angka **RTO**, **RPO**, dan isolasi DMZ lewat simulasi timeout.
@@ -46,7 +46,7 @@ Membangun layanan infrastruktur internal pada zona `VNet 20 (CORE-INFRA)` dan `V
 Memastikan visibilitas layanan, cadangan data offsite, dan validasi ketahanan sistem:
 - **Step 4.1 — Internal White-Box Monitoring (`CT 206 mon-01`):** Stack [`compose/monitoring/docker-compose.yml`](./compose/monitoring/docker-compose.yml) di `pve-02` menjalankan **Prometheus** (11 target `node_exporter` termasuk `CT 100 wg-gateway` + `pve-exporter`), **Grafana** (`https://grafana.lab.internal`, dashboard `1860` & `10347`), dan **Alertmanager** (aturan `InstanceDown`, `HighCpuUsage`, `HighMemoryUsage`, dan `HighDiskUsage`).
 - **Step 4.2 — Out-of-Band Monitoring & Alerting (`PC-Ops`):** Menjalankan **Uptime Kuma** (`10.10.99.3:3001`) di luar cluster Proxmox agar tetap melapor saat seluruh cluster mati; baik Uptime Kuma maupun Alertmanager terhubung ke Bot Telegram **`ProxMon`**.
-- **Step 4.3 — Backup 3-2-1 (`vzdump` + `rsync` Offsite):** Kombinasi ZFS live (`zfs-data`), backup terjadwal lokal `vzdump` (`.tar.zst`, *Keep Last: 2*), dan sinkronisasi harian `rsync -avP` via SSH/WireGuard dari kedua node (`pve-01` & `pve-02`) ke direktori per-node `PC-Ops:/backups/pve-offsite/<node>/` setiap pukul `15:00` WIB (dikelola lewat [`ansible/infra-coverage.yml`](./ansible/infra-coverage.yml)).
+- **Step 4.3 — Backup 3-2-1 (`vzdump` + `rsync` Offsite):** Kombinasi ZFS live (`zfs-data`), snapshot backup lokal `vzdump` (`.tar.zst`, *Keep Last: 1*), dan sinkronisasi `rsync -avP` via SSH/WireGuard dari kedua node (`pve-01` & `pve-02`) ke direktori per-node `PC-Ops:/backups/pve-offsite/<node>/` melalui `/usr/local/sbin/pve-offsite-sync.sh` ([`ansible/infra-coverage.yml`](./ansible/infra-coverage.yml); jadwal harian dapat dijalankan *on-demand* untuk menghemat ruang disk lab).
 - **Step 4.4 — Chaos, DR, & Security Testing:**
   - **Zero-Trust DMZ:** Memasang `iptables -I FORWARD -i eth2 ! -s 10.10.30.10 -d 10.10.10.0/24 -j DROP` di `CT 100` (mengecualikan `traefik-01`) dan menguji blokir dari `dmz-web-01` ke LAN kantor maupun Proxmox MGMT.
   - **Restore Backup:** Menghapus paksa `CT 101` lalu memulihkannya penuh dari arsip `.tar.zst` ke `zfs-data`.
@@ -82,8 +82,8 @@ Menunjukkan tunnel **WireGuard** (`10.10.99.0/24`), koneksi antar-node (**Corosy
 | ID / Host | Node | IP Address | Layanan & Spesifikasi Utama | Akses HTTPS (`*.lab.internal`) |
 | :--- | :--- | :--- | :--- | :--- |
 | `MikroTik-Lab` | Hardware | `10.10.10.1` | RB941-2nD (RouterOS `6.49.18`), NAT, Isolasi Office LAN, `DSTNAT :51820` | — |
-| `pve-01` | Laptop 2 | `10.10.10.11` | Proxmox VE 9.2 (VMware `VMnet0`, `3584 MB` RAM, ZFS `zfs-data`), `:9100` | `https://pve.lab.internal` |
-| `pve-02` | Laptop 3 | `10.10.10.12` | Proxmox VE 9.2 (VMware `VMnet0`, `3584 MB` RAM, ZFS `zfs-data`), `:9100` | — |
+| `pve-01` | Laptop 2 | `10.10.10.11` | Proxmox VE 9.2 (VMware `VMnet0`, `5120 MB` RAM, ZFS `zfs-data`), `:9100` | `https://pve.lab.internal` |
+| `pve-02` | Laptop 3 | `10.10.10.12` | Proxmox VE 9.2 (VMware `VMnet0`, `5120 MB` RAM, ZFS `zfs-data`), `:9100` | — |
 | `PC-Ops` | OOB Host | `10.10.99.3` | Debian 12 VM (VMware 15 NAT): `corosync-qnetd` (`:5403`), Uptime Kuma (`:3001`), Offsite Backup | — |
 | `CT 100` (`wg-gateway`) | `pve-01` | `10.10.10.10` / `.20.1` / `.30.1` / `.99.1` | Privileged LXC (`128 MB`), WireGuard Server, `dnsmasq` DHCP, `iptables` Zero-Trust DMZ | — |
 | `CT 101` (`ha-test`) | HA Target | `10.10.20.x` | Workload uji **HA Failover**, ZFS Replication `*/5`, & uji Backup/Restore | — |
@@ -157,7 +157,7 @@ proxmox-enterprise-homelab/
 │   ├── network-design.md            # Detail segmen VLAN/VXLAN, IPAM, port fisik & matriks firewall
 │   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-12)
 │   ├── dr-runbook.md                # Prosedur pemulihan bencana & hasil uji RTO/RPO
-│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-11-26)
+│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-11-30)
 │   └── screenshots/                 # 14 screenshot verifikasi Tahap 1 hingga Tahap 4
 ├── mikrotik/
 │   └── mikrotik-lab.rsc             # Export konfigurasi RouterOS MikroTik Lab (sanitized)

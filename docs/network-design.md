@@ -27,8 +27,8 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 | `<OFFICE_WAN_IP>` | `MikroTik-Lab` (`ether1`) | Office LAN (WAN) | Aktif | Dipindah dari `<OFFICE_CONFLICT_IP>` karena terpakai Static ARP *IP Phone Backup* kantor. |
 | `10.10.10.1` | `MikroTik-Lab` (`vlan10-mgmt`) | VLAN 10 `MGMT` | Aktif | Gateway & DHCP Server (`bridge-lab` di kolom `Tagged`; `vlan20-core` & `vlan30-dmz` `disabled=yes`). |
 | `10.10.10.10` | `wg-gateway` (`CT 100`) | VLAN 10 `MGMT` | Aktif | Privileged LXC (`128 MB` RAM) di `pve-01`; `MASQUERADE` ke `eth0` + router/DHCP `dnsmasq` SDN. |
-| `10.10.10.11` | `pve01.lab.internal` (`pve-01`) | VLAN 10 `MGMT` | Aktif | Proxmox VE node 1 (`vmbr0`, `nic0`, `3584 MB` RAM, `zfs-data` 20 GB, `node_exporter` `:9100`). |
-| `10.10.10.12` | `pve02.lab.internal` (`pve-02`) | VLAN 10 `MGMT` | Aktif | Proxmox VE node 2 (`vmbr0`, `nic0`, `3584 MB` RAM, `zfs-data` 20 GB, `node_exporter` `:9100`). |
+| `10.10.10.11` | `pve01.lab.internal` (`pve-01`) | VLAN 10 `MGMT` | Aktif | Proxmox VE node 1 (`vmbr0`, `nic0`, `5120 MB` RAM, `zfs-data` 20 GB, `node_exporter` `:9100`). |
+| `10.10.10.12` | `pve02.lab.internal` (`pve-02`) | VLAN 10 `MGMT` | Aktif | Proxmox VE node 2 (`vmbr0`, `nic0`, `5120 MB` RAM, `zfs-data` 20 GB, `node_exporter` `:9100`). |
 | `10.10.10.51–100` | DHCP Pool `dhcp_pool0` | VLAN 10 `MGMT` | Aktif | Pool DHCP untuk Laptop 1 saat terhubung langsung ke `ether2`. |
 | `10.10.20.1` | `wg-gateway` (`CT 100 eth1`) | VNet 20 `CORE-INFRA` | Aktif | Gateway & DHCP (`dnsmasq` `.51–.200`, DNS `10.10.20.10`) untuk `vnet20`. |
 | `10.10.20.10` | `dns-01` (`CT 202`) | VNet 20 `CORE-INFRA` | Aktif | **Technitium DNS Server** (`pve-01`, `256 MB` RAM) — Zona `lab.internal` (`:53`, UI `:5380`). |

@@ -10,7 +10,7 @@ Catatan keputusan teknis utama di lab ini: kendala yang dihadapi, opsi yang dipe
 - **Konteks:** Laptop 2 (`pve-01`) dan Laptop 3 (`pve-02`) adalah laptop kantor ber-OS Windows 11 (RAM 8 GB) yang sewaktu-waktu dipakai kembali oleh user, sehingga OS tidak boleh dihapus dan tidak tersedia SSD eksternal.
 - **Keputusan:** Menjalankan Proxmox VE di atas **VMware Workstation** dengan alokasi `3584 MB` RAM, `2 vCPU`, `50 GB` disk, dan `VMnet0` Bridged ke adapter LAN fisik.
 - **Alternatif Ditolak:** Instalasi bare-metal dengan memformat SSD (melanggar kebijakan perangkat kantor), VirtualBox, dan boot dari SSD eksternal (perangkat tidak tersedia).
-- **Konsekuensi:** RAM efektif per node terbatas (~3.5 GB), sehingga ZFS ARC dibatasi (`zfs_arc_max = 1 GB`) dan workload diarahkan ke container ringan *(pada `pve-02`, alokasi hingga `2048 MB` untuk NetBox masih bisa berjalan selama penggunaan RAM dipantau)*.
+- **Konsekuensi:** RAM efektif per node awalnya terbatas (~3.5 GB), sehingga ZFS ARC dibatasi (`zfs_arc_max = 1 GB`) dan workload diarahkan ke container ringan. Pada `2026-11-27`, RAM VM `pve-01` dan `pve-02` ditingkatkan menjadi **`5120 MB` (`5 GB`)** saat laptop host tidak menjalankan aplikasi lain untuk memberi ruang bagi upgrade observability & security (Level 2–3).
 
 ---
 
@@ -123,7 +123,7 @@ Catatan keputusan teknis utama di lab ini: kendala yang dihadapi, opsi yang dipe
   - Memisahkan monitoring menjadi 2 lapisan: **internal (white-box)** di `mon-01` (`CT 206` pada `pve-02`: `Prometheus`, `Alertmanager`, `pve-exporter`, `Grafana`) dan **out-of-band (black-box)** di `PC-Ops` (`Uptime Kuma` di luar cluster), keduanya terhubung ke Bot Telegram `ProxMon`.
   - Menerapkan Backup 3-2-1 memakai **ZFS live (`zfs-data`) + `vzdump` lokal (`Keep Last: 2`, ZSTD) + `rsync -avP` over SSH via WireGuard** ke `PC-Ops:/backups/pve-offsite/` (jadwal `15:00` WIB).
 - **Alternatif Ditolak:** Menaruh seluruh monitoring di dalam cluster (tidak bisa mengirim alert jika cluster mati total), atau memaksa instalasi server PBS penuh di node 3.5 GB RAM.
-- **Konsekuensi:** Jika seluruh cluster Proxmox mati, Uptime Kuma di `PC-Ops` tetap mengirim alert Telegram. Pada revisi Level 1 (`2026-11-26`), `ansible/infra-coverage.yml` memperluas sinkronisasi `rsync` ke kedua node (`pve-01` & `pve-02`) dengan direktori terpisah `/backups/pve-offsite/<node>/` agar backup `CT 204` (`netbox-01`) dan `CT 206` (`mon-01`) ikut tersalin offsite tanpa saling menghapus arsip antar node.
+- **Konsekuensi:** Jika seluruh cluster Proxmox mati, Uptime Kuma di `PC-Ops` tetap mengirim alert Telegram. Pada revisi Level 1 (`2026-11-26` s.d. `2026-11-30`), `ansible/infra-coverage.yml` memperluas sinkronisasi `rsync` ke kedua node (`pve-01` & `pve-02`) ke `/backups/pve-offsite/<node>/`, namun jadwal harian otomatis dinonaktifkan (*on-demand* dengan `Keep Last: 1` dan `offsite_cron_enabled: false`) guna menghemat ruang disk lokal VM (`25 GB`) dan `PC-Ops` (~`5.7 GB` total untuk 1 salinan penuh).
 
 ---
 
