@@ -26,6 +26,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Cache Terraform provider plugins
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/terraform-plugin-cache
+          key: ${{ runner.os }}-terraform-plugins-${{ hashFiles('terraform/.terraform.lock.hcl') }}
+
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
@@ -34,9 +40,20 @@ jobs:
       - name: Check Terraform formatting
         run: terraform fmt -check -recursive -diff
 
-      - name: Terraform init (no backend)
+      - name: Terraform init (no backend, with retry)
         working-directory: terraform
-        run: terraform init -backend=false
+        env:
+          TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/terraform-plugin-cache
+        run: |
+          mkdir -p "${TF_PLUGIN_CACHE_DIR}"
+          for attempt in 1 2 3; do
+            if terraform init -backend=false; then
+              exit 0
+            fi
+            echo "terraform init failed (attempt ${attempt}/3), retrying in 5s..."
+            sleep 5
+          done
+          exit 1
 
       - name: Terraform validate
         working-directory: terraform
