@@ -77,12 +77,14 @@ jobs:
           ansible/base-hardening.yml
           ansible/site.yml
           ansible/infra-coverage.yml
+          ansible/logging.yml
 
       - name: Run ansible-playbook syntax checks
         working-directory: ansible
         run: |
           ansible-playbook -i inventory.ini --syntax-check bootstrap.yml
           ansible-playbook -i inventory.ini --syntax-check site.yml
+          ansible-playbook -i inventory.ini --syntax-check logging.yml
           ansible-playbook -i inventory-infra.ini.example --syntax-check infra-coverage.yml
 
   yaml-and-monitoring:

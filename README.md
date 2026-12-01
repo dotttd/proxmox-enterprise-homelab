@@ -44,7 +44,7 @@ Membangun layanan infrastruktur internal pada zona `VNet 20 (CORE-INFRA)` dan `V
 
 ### Tahap 4 — Observability, Backup 3-2-1, & Chaos/DR Testing `[x]`
 Memastikan visibilitas layanan, cadangan data offsite, dan validasi ketahanan sistem:
-- **Step 4.1 — Internal White-Box Monitoring (`CT 206 mon-01`):** Stack [`compose/monitoring/docker-compose.yml`](./compose/monitoring/docker-compose.yml) di `pve-02` menjalankan **Prometheus** (11 target `node_exporter` termasuk `CT 100 wg-gateway` + `pve-exporter`), **Grafana** (`https://grafana.lab.internal`, dashboard `1860` & `10347`), dan **Alertmanager** (aturan `InstanceDown`, `HighCpuUsage`, `HighMemoryUsage`, dan `HighDiskUsage`).
+- **Step 4.1 — Internal White-Box Monitoring & Logging (`CT 206 mon-01`):** Stack [`compose/monitoring/docker-compose.yml`](./compose/monitoring/docker-compose.yml) di `pve-02` (`1536 MB` RAM) menjalankan **Prometheus** (11 target `node_exporter` termasuk `CT 100 wg-gateway` + `pve-exporter`), **Grafana** (`https://grafana.lab.internal`, dashboard `1860` & `10347`), **Alertmanager** (aturan `InstanceDown`, `HighCpuUsage`, `HighMemoryUsage`, `HighDiskUsage`), dan **Grafana Loki** (`:3100`, TSDB v13, retensi `7 hari`) yang mengumpulkan log `systemd-journal`, **Traefik** JSON access log, dan **Nginx** dari seluruh 11 host via **Promtail** ([`ansible/logging.yml`](./ansible/logging.yml)).
 - **Step 4.2 — Out-of-Band Monitoring & Alerting (`PC-Ops`):** Menjalankan **Uptime Kuma** (`10.10.99.3:3001`) di luar cluster Proxmox agar tetap melapor saat seluruh cluster mati; baik Uptime Kuma maupun Alertmanager terhubung ke Bot Telegram **`ProxMon`**.
 - **Step 4.3 — Backup 3-2-1 (`vzdump` + `rsync` Offsite):** Kombinasi ZFS live (`zfs-data`), snapshot backup lokal `vzdump` (`.tar.zst`, *Keep Last: 1*), dan sinkronisasi `rsync -avP` via SSH/WireGuard dari kedua node (`pve-01` & `pve-02`) ke direktori per-node `PC-Ops:/backups/pve-offsite/<node>/` melalui `/usr/local/sbin/pve-offsite-sync.sh` ([`ansible/infra-coverage.yml`](./ansible/infra-coverage.yml); jadwal harian dapat dijalankan *on-demand* untuk menghemat ruang disk lab).
 - **Step 4.4 — Chaos, DR, & Security Testing:**
@@ -92,9 +92,9 @@ Menunjukkan tunnel **WireGuard** (`10.10.99.0/24`), koneksi antar-node (**Corosy
 | `CT 203` (`step-ca`) | `pve-01` | `10.10.20.11` | **Smallstep Step-CA** (`:9000`) — Internal Root/Intermediate PKI + ACME | — |
 | `CT 204` (`netbox-01`) | `pve-02` | `10.10.20.12` | **NetBox v4.7** (`2 vCPU`, `2048 MB` RAM, `1024 MB` Swap) — IPAM & DCIM (`:8000`) | `https://netbox.lab.internal` |
 | `CT 205` (`sso-01`) | `pve-01` | `10.10.20.13` | **Keycloak 26.0** (`768 MB` RAM, `:8080`) — Identity Provider OIDC (`dodi@keycloak`) | `https://sso.lab.internal` |
-| `CT 206` (`mon-01`) | `pve-02` | `10.10.20.14` | **Monitoring Stack** (`1024 MB` RAM): Prometheus, Grafana, PVE Exporter, Alertmanager → Telegram `ProxMon` | `https://grafana.lab.internal` |
-| `CT 301` (`dmz-web-01`) | `pve-01` | `10.10.30.20` | LXC DMZ terisolasi (Ansible hardening + UFW + `node_exporter` `:9100`) | — |
-| `CT 302` (`traefik-01`) | `pve-01` | `10.10.30.10` | **Traefik v3.2.3** Reverse Proxy (`:80`/`:443`) + ACME otomatis ke `step-ca` | `https://traefik.lab.internal` |
+| `CT 206` (`mon-01`) | `pve-02` | `10.10.20.14` | **Monitoring & Logging Stack** (`1536 MB` RAM): Prometheus, Grafana, Loki (`:3100`), PVE Exporter, Alertmanager → Telegram `ProxMon` | `https://grafana.lab.internal` |
+| `CT 301` (`dmz-web-01`) | `pve-01` | `10.10.30.20` | **Nginx DMZ Demo App** (`:80`), UFW hardening, `node_exporter` (`:9100`), Promtail | `https://app.lab.internal` |
+| `CT 302` (`traefik-01`) | `pve-01` | `10.10.30.10` | **Traefik v3.2.3** Reverse Proxy (`:80`/`:443`, JSON access log) + ACME otomatis ke `step-ca` | `https://traefik.lab.internal` |
 
 ---
 
@@ -155,9 +155,9 @@ proxmox-enterprise-homelab/
 │   ├── topology-physical.png        # Topologi 1: Jaringan fisik kantor, MikroTik & layer VMware (PNG/SVG)
 │   ├── topology-logical.png         # Topologi 2: Cluster, SDN VXLAN, LXC & WireGuard (PNG/SVG)
 │   ├── network-design.md            # Detail segmen VLAN/VXLAN, IPAM, port fisik & matriks firewall
-│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-12)
+│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-13)
 │   ├── dr-runbook.md                # Prosedur pemulihan bencana & hasil uji RTO/RPO
-│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-11-30)
+│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-12-01)
 │   └── screenshots/                 # 14 screenshot verifikasi Tahap 1 hingga Tahap 4
 ├── mikrotik/
 │   └── mikrotik-lab.rsc             # Export konfigurasi RouterOS MikroTik Lab (sanitized)
@@ -173,12 +173,15 @@ proxmox-enterprise-homelab/
 │   ├── bootstrap.yml                # Day-0 bootstrap user `sysadmin` via `root` pada LXC baru
 │   ├── base-hardening.yml           # Hardening SSH, `sysadmin`, UFW dinamis & `node_exporter`
 │   ├── site.yml                     # Entrypoint Day-2 idempoten (`sysadmin`)
+│   ├── logging.yml                  # Deploy Promtail (journald, Traefik, Nginx) & fix OpenSSL Debian 13
+│   ├── templates/                   # Template Jinja2 konfigurasi Promtail (`promtail-config.yml.j2`)
 │   ├── infra-coverage.yml           # Coverage `node_exporter` `CT 100` & offsite `rsync` `pve-01`/`pve-02`
 │   ├── inventory.ini                # Inventory LXC Day-2 (ter-generate otomatis oleh Terraform)
 │   └── inventory-infra.ini.example  # Template inventory node Proxmox & gateway (`CT 100`)
 ├── compose/
 │   └── monitoring/
-│       ├── docker-compose.yml       # Stack Prometheus, Alertmanager, PVE Exporter & Grafana
+│       ├── docker-compose.yml       # Stack Prometheus, Alertmanager, PVE Exporter, Grafana & Loki
+│       ├── loki-config.yml          # Konfigurasi Loki 3.x single-node (TSDB v13, retensi 7 hari)
 │       ├── prometheus.yml           # Target scrape PVE Exporter & 11 Node Exporters (termasuk CT 100)
 │       ├── alert-rules.yml          # Aturan alert node down, CPU, memori & storage
 │       ├── .env.example             # Template credential Grafana
@@ -191,6 +194,6 @@ proxmox-enterprise-homelab/
 
 ## Dokumentasi Pendukung
 - [Network Design & IPAM](./docs/network-design.md) — Alokasi port fisik, matriks firewall, routing SDN, dan konfigurasi DNS internal.
-- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-12*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
+- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-13*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
 - [Disaster Recovery Runbook](./docs/dr-runbook.md) — Prosedur failover, restore `vzdump`/offsite, pemulihan `chrony`/ACME, dan hasil uji RTO/RPO.
 - [Daily Progress & Troubleshooting Log](./docs/progress/README.md) — Rekam jejak penyelesaian masalah harian selama proses build.

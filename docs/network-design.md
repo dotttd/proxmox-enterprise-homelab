@@ -35,11 +35,11 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 | `10.10.20.11` | `step-ca` (`CT 203`) | VNet 20 `CORE-INFRA` | Aktif | **Smallstep Step-CA** (`pve-01`, `256 MB` RAM) — Internal Root/Intermediate CA + ACME (`:9000`). |
 | `10.10.20.12` | `netbox-01` (`CT 204`) | VNet 20 `CORE-INFRA` | Aktif | **NetBox v4.7 IPAM/DCIM** (`pve-02`, `2 vCPU`, `2048 MB` RAM / `1024 MB` Swap di `variables.tf`; `:8000` → `https://netbox.lab.internal`). |
 | `10.10.20.13` | `sso-01` (`CT 205`) | VNet 20 `CORE-INFRA` | Aktif | **Keycloak 26.0 SSO/OIDC** (`pve-01`, `768 MB` RAM, `6 GB` disk; `:8080` → `https://sso.lab.internal`). |
-| `10.10.20.14` | `mon-01` (`CT 206`) | VNet 20 `CORE-INFRA` | Aktif | **Monitoring Stack** (`pve-02`, `1024 MB` RAM, `8 GB` disk): Prometheus (`:9090`), Alertmanager (`:9093`), PVE Exporter (`:9221`), Grafana (`:3000` → `https://grafana.lab.internal`). |
+| `10.10.20.14` | `mon-01` (`CT 206`) | VNet 20 `CORE-INFRA` | Aktif | **Monitoring & Logging Stack** (`pve-02`, `1536 MB` RAM, `8 GB` disk): Prometheus (`:9090`), Alertmanager (`:9093`), PVE Exporter (`:9221`), Loki (`:3100`), Grafana (`:3000` → `https://grafana.lab.internal`). |
 | `10.10.20.20` | `core-app-01` (`CT 201`) | VNet 20 `CORE-INFRA` | Aktif | LXC uji Fase 2 (`pve-01`, `256 MB` RAM, Ansible hardening + `node_exporter` `:9100`). |
 | `10.10.30.1` | `wg-gateway` (`CT 100 eth2`) | VNet 30 `APP-DMZ` | Aktif | Gateway & DHCP (`dnsmasq` `.51–.200`, DNS `10.10.20.10`) untuk `vnet30`. |
-| `10.10.30.10` | `traefik-01` (`CT 302`) | VNet 30 `APP-DMZ` | Aktif | **Traefik v3.2.3** Reverse Proxy (`pve-01`, `256 MB` RAM) — `:80`/`:443` ACME ke `step-ca`. |
-| `10.10.30.20` | `dmz-web-01` (`CT 301`) | VNet 30 `APP-DMZ` | Aktif | LXC uji DMZ Fase 2 (`pve-01`, `256 MB` RAM, Ansible hardening + `node_exporter` `:9100`). |
+| `10.10.30.10` | `traefik-01` (`CT 302`) | VNet 30 `APP-DMZ` | Aktif | **Traefik v3.2.3** Reverse Proxy (`pve-01`, `256 MB` RAM) — `:80`/`:443` ACME ke `step-ca` + JSON access log. |
+| `10.10.30.20` | `dmz-web-01` (`CT 301`) | VNet 30 `APP-DMZ` | Aktif | **Nginx DMZ Demo App** (`pve-01`, `256 MB` RAM, `:80` → `https://app.lab.internal`, Ansible hardening + UFW + `node_exporter` `:9100`). |
 | `10.10.99.1` | `wg-gateway` (`CT 100 wg0`) | `WIREGUARD` | Aktif | Server WireGuard di `CT 100`, `ListenPort = 51820`. |
 | `10.10.99.3` | `PC-Ops` (Debian 12 VM) | `WIREGUARD` | Aktif | VM di host Windows 10 `PC-Ops` (VMware 15 NAT `<PC_OPS_VMWARE_NAT_IP>`); menjalankan `corosync-qnetd` (`:5403`), **Uptime Kuma** (`:3001`), dan target backup `/backups/pve-offsite/`. |
 | `10.10.99.10` | Laptop 1 (Admin Workstation) | `WIREGUARD` | Aktif | Split-tunnel WireGuard dari Wi-Fi kantor via `<OFFICE_WAN_IP>:51820` + Windows `NRPT` `.lab.internal` → `10.10.20.10`. |
@@ -53,7 +53,7 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 - **Static Routes di MikroTik Lab (`mikrotik/mikrotik-lab.rsc`):**
   - `10.10.20.0/24`, `10.10.30.0/24`, dan `10.10.99.0/24` → `10.10.10.10` (`CT 100`).
 - **Internal DNS (`Technitium DNS` — `10.10.20.10`):**
-  - Zona `lab.internal`: `pve01` → `.10.11`, `pve02` → `.10.12`, `dns` → `.20.10`, `ca` → `.20.11`, serta `pve`, `traefik`, `netbox`, `sso`, `grafana` → `10.10.30.10` (`Traefik` HTTPS).
+  - Zona `lab.internal`: `pve01` → `.10.11`, `pve02` → `.10.12`, `dns` → `.20.10`, `ca` → `.20.11`, serta `pve`, `traefik`, `netbox`, `sso`, `grafana`, `app` → `10.10.30.10` (`Traefik` HTTPS).
 
 ## 4. Matriks Firewall & Port Layanan
 
@@ -67,17 +67,18 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 | `pve-01/pve-02` ↔ `10.10.99.3` (`TCP 5403`, `TCP 22`) | `ALLOW` | Corosync QDevice (`:5403`) dan offsite backup `rsync` over SSH (`:22`) ke `PC-Ops`. |
 | `Lab & Laptop 1` → `10.10.20.10` (`53/tcp+udp`, `5380/tcp`) | `ALLOW` | Resolusi DNS internal & Web UI Technitium DNS. |
 | `Traefik (10.10.30.10)` ↔ `Step-CA (10.10.20.11)` (`9000/tcp`, `80/tcp`) | `ALLOW` | ACME directory (`:9000`) dan verifikasi `HTTP-01` challenge (`:80`). |
-| `Laptop 1` → `Traefik (10.10.30.10)` (`80/443/tcp`) | `ALLOW` | Akses HTTPS ke `pve`, `traefik`, `netbox`, `sso`, dan `grafana`. |
-| `Traefik` → Backends (`pve-01:8006`, `netbox:8000`, `sso:8080`, `mon:3000`) | `ALLOW` | Routing internal lintas `vnet30`, `vnet20`, dan `VLAN 10`. |
+| `Laptop 1` → `Traefik (10.10.30.10)` (`80/443/tcp`) | `ALLOW` | Akses HTTPS ke `pve`, `traefik`, `netbox`, `sso`, `grafana`, dan `app`. |
+| `Traefik` → Backends (`pve-01:8006`, `netbox:8000`, `sso:8080`, `mon:3000`, `dmz-web:80`) | `ALLOW` | Routing internal lintas `vnet30`, `vnet20`, dan `VLAN 10`. |
 | `pve-01` → `sso.lab.internal` (`10.10.30.10:443`) | `ALLOW` | Pertukaran token OIDC Proxmox ↔ Keycloak (`lab_root_ca.crt` + `/etc/hosts` di `pve-01`). |
 | `Prometheus (10.10.20.14)` → Targets (`9100/tcp`, `9221/tcp`, `9093/tcp`) | `ALLOW` | Scraping `node_exporter`, `pve-exporter`, dan pengiriman alert via `Alertmanager`. |
+| `Promtail (11 Host)` → `Loki (10.10.20.14:3100/tcp)` | `ALLOW` | Push terpusat log `systemd-journal`, `traefik`, dan `nginx` dari 8 LXC, `CT 100`, `pve-01`, dan `pve-02`. |
 | `Uptime Kuma (10.10.99.3:3001)` → Lab (`8006`, `443`) & Telegram API | `ALLOW` | Monitoring out-of-band dan notifikasi bot `ProxMon`. |
 
 ## 5. Catatan Teknis Implementasi
 - **WireGuard di `CT 100`:** RouterOS v6 (`6.49.18`) pada MikroTik hAP lite belum mendukung WireGuard native, sehingga WireGuard Gateway dijalankan di Privileged LXC `100` (`10.10.10.10`, 128 MB RAM) pada `pve-01` dengan `dstnat` UDP `51820` di MikroTik dan `MASQUERADE` di `CT 100`.
 - **Hybrid Port & Proxmox SDN VXLAN:** Driver NIC Windows 11 + VMware Bridged membuang tag VLAN 802.1Q. Manajemen Proxmox memakai **VLAN 10 Untagged (`pvid=10`)** di `ether3` dan `ether4` (`nic0` → `vmbr0`), sedangkan segmen workload (`vnet20` & `vnet30`) memakai **Proxmox SDN VXLAN** dengan router `CT 100`.
 - **DNS Container & Split-DNS Windows 11:** Container Terraform mendapat `dns { servers = ["10.10.20.10"] }` dari `terraform/main.tf`. Pada Laptop 1, Windows **NRPT** mengarahkan `.lab.internal` ke `10.10.20.10` tanpa memengaruhi DNS kantor.
-- **UFW Hardening:** Playbook `ansible/base-hardening.yml` telah dijalankan ke `core-app-01` & `dmz-web-01`, dan sudah dilengkapi mapping `host_service_ports` agar port layanan tetap terbuka bila dijalankan ke container Fase 3–4 (`dns-01`, `step-ca`, `netbox-01`, `sso-01`, `mon-01`, `traefik-01`).
+- **UFW Hardening:** Playbook `ansible/site.yml` (`base-hardening.yml`) telah diterapkan ke seluruh 8 LXC dengan `host_service_ports` (termasuk `:3100` di `mon-01` untuk Loki dan `:80` di `dmz-web-01` untuk Nginx).
 
 ## 6. Diagram Topologi
 

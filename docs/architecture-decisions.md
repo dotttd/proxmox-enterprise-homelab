@@ -154,3 +154,20 @@ Catatan keputusan teknis utama di lab ini: kendala yang dihadapi, opsi yang dipe
   - Menambahkan GitHub Actions workflow `.github/workflows/ci.yml` yang menjalankan `terraform fmt/validate`, `tflint`, `ansible-lint`, `ansible-playbook --syntax-check`, `yamllint`, `docker compose config`, `promtool`, dan `gitleaks` pada setiap `push`/`pull_request` ke `main`.
 - **Alternatif Ditolak:** Membiarkan `PermitRootLogin yes` demi kenyamanan Ansible (menurunkan postur keamanan), atau menyimpan dua file inventory terpisah untuk host yang sama (rawan *drift*).
 - **Konsekuensi:** Provisioning container baru cukup menjalankan urutan `terraform apply` → `ansible-playbook bootstrap.yml` → `ansible-playbook site.yml`, dan seluruh eksekusi Day-2 selanjutnya berjalan idempoten dengan `sysadmin`; setiap perubahan kode otomatis tervalidasi oleh CI/CD sebelum atau saat masuk branch `main`.
+
+---
+
+## ADR-13: Centralized Logging (`Grafana Loki` + `Promtail` `journald`) & Workaround TLS 1.3 OpenSSL 3.5 Debian 13
+
+- **Tanggal:** `2026-11-30` s.d. `2026-12-01` | **Status:** `Accepted` *(Implemented & Verified)*
+- **Konteks:**
+  1. Observability lab baru mencakup metrik (`Prometheus`) dan availability (`Uptime Kuma`), belum memiliki agregasi log terpusat.
+  2. Container LXC Debian 12 minimal tidak memasang `rsyslog`, sehingga `/var/log/auth.log` dan `/var/log/ufw.log` tidak tersedia; seluruh log SSH/sudo/systemd masuk ke **`systemd-journald`**.
+  3. Saat men-deploy Promtail ke `pve-01` & `pve-02` (**Debian 13 `trixie`**, OpenSSL 3.5), koneksi HTTPS ke `apt.grafana.com` dan `deb.debian.org` gagal timeout (`_ssl.c:1012: The handshake operation timed out`) karena key-share *post-quantum* `X25519MLKEM768` memperbesar TLS 1.3 `ClientHello` menjadi **`1570 bytes`** (> MTU `1500` byte) dan ter-drop di jalur WAN kantor.
+  4. Paket `.deb` resmi `promtail` membuat user `promtail` dengan grup utama `nogroup` (bukan grup `promtail`).
+- **Keputusan:**
+  - Menjalankan **Grafana Loki `3.3.2`** (`mon-01`, RAM dinaikkan ke `1536 MB`, port `3100/tcp`, TSDB `v13`, retensi `168h` / `7 hari`) dengan data source `http://loki:3100` di Grafana.
+  - Menggunakan **Promtail** (~32 MB RAM di LXC, aman untuk `CT 100` 128 MB) via `ansible/logging.yml` yang membaca **`systemd-journal`** (dengan user `promtail` di grup `systemd-journal` & `adm`, `group: root`), **Traefik JSON access log** (`/var/log/traefik/access.log` + logrotate harian), dan **Nginx DMZ demo app** (`https://app.lab.internal`).
+  - Mengatasi timeout HTTPS Debian 13+ di `ansible/logging.yml` dengan membatasi kurva TLS default di `/etc/ssl/openssl.cnf` (`Groups = P-256:X25519:P-384`) agar `ClientHello` berada di bawah MTU 1500 byte.
+- **Alternatif Ditolak:** Menginstall `rsyslog` di semua container hanya untuk menghasilkan `/var/log/auth.log` (menambah overhead & duplikasi storage), atau mengecilkan MTU `vmbr0` di bawah `1500` (berisiko mengganggu VXLAN `MTU 1450` dan traffic LAN).
+- **Konsekuensi:** Seluruh **11 host** (`8 LXC`, `CT 100`, `pve-01`, `pve-02`) mengirim log ke Loki secara real-time untuk query LogQL di Grafana Explore (`traefik`, `nginx`, `sshd`, `sudo`), serta `apt`/HTTPS pada node Proxmox Debian 13 kembali lancar.

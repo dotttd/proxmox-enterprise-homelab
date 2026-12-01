@@ -29,11 +29,16 @@
       mon-01:
         - port: "3000"
           proto: tcp
+        - port: "3100"
+          proto: tcp
         - port: "9090"
           proto: tcp
         - port: "9093"
           proto: tcp
         - port: "9221"
+          proto: tcp
+      dmz-web-01:
+        - port: "80"
           proto: tcp
       traefik-01:
         - port: "80"

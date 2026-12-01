@@ -1,0 +1,59 @@
+server:
+  http_listen_address: 127.0.0.1
+  http_listen_port: 9080
+  grpc_listen_port: 0
+  log_level: warn
+
+positions:
+  filename: /var/lib/promtail/positions.yaml
+
+clients:
+  - url: "{{ loki_push_url }}"
+
+scrape_configs:
+  - job_name: systemd-journal
+    journal:
+      max_age: 12h
+      labels:
+        job: systemd-journal
+        host: "{{ inventory_hostname }}"
+    relabel_configs:
+      - source_labels: ['__journal__systemd_unit']
+        target_label: 'unit'
+      - source_labels: ['__journal__transport']
+        target_label: 'transport'
+      - source_labels: ['__journal_syslog_identifier']
+        target_label: 'syslog_identifier'
+{% if inventory_hostname == 'traefik-01' %}
+
+  - job_name: traefik-access
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: traefik
+          host: "{{ inventory_hostname }}"
+          __path__: /var/log/traefik/access.log
+{% endif %}
+{% if inventory_hostname == 'dmz-web-01' %}
+
+  - job_name: nginx-access
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: nginx
+          stream: access
+          host: "{{ inventory_hostname }}"
+          __path__: /var/log/nginx/access.log
+
+  - job_name: nginx-error
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: nginx
+          stream: error
+          host: "{{ inventory_hostname }}"
+          __path__: /var/log/nginx/error.log
+{% endif %}

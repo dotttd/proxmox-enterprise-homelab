@@ -106,7 +106,7 @@ variable "containers" {
       ip_cidr = "10.10.20.14/24"
       gateway = "10.10.20.1"
       cores   = 1
-      memory  = 1024
+      memory  = 1536
       disk_gb = 8
     }
     "dmz-web-01" = {

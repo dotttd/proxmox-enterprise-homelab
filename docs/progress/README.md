@@ -2,7 +2,7 @@
 
 Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil verifikasi lab Proxmox VE dari hari pertama hingga selesai.
 
-## Ringkasan Status Project (per 2026-11-30 11:38 WIB)
+## Ringkasan Status Project (per 2026-12-01 10:05 WIB)
 
 - **Fase 0 — Selesai:** Admin Workstation WSL2 Ubuntu, `Ansible 2.20.1`, `Packer v1.16.2`, `Terraform v1.17.2`, dan struktur repo.
 - **Fase 1 — Selesai:** MikroTik Lab (`RB941-2nD`, RouterOS `6.49.18`) terisolasi (`PRIVATE_OFFICE` + NAT `masquerade`), Cluster `pve-01` & `pve-02` (`5120 MB` / `5 GB` RAM per node) + ZFS `zfs-data` + `PC-Ops` QDevice (`Total votes: 3`), WireGuard di `CT 100`, dan Proxmox SDN VXLAN (`labzone`, `vnet20`, `vnet30`).
@@ -13,10 +13,12 @@ Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil ver
   - [x] **Step 4.2:** **Uptime Kuma** (`PC-Ops` `:3001`) + Bot Telegram **`ProxMon`**.
   - [x] **Step 4.3:** Backup `vzdump` (`Keep Last: 1`) + `rsync` offsite per-node (`pve-01` & `pve-02`) ke `PC-Ops:/backups/pve-offsite/<node>/` (mode *on-demand* via `/usr/local/sbin/pve-offsite-sync.sh`).
   - [x] **Step 4.4:** Uji **Zero-Trust** (`<OFFICE_GW>` & `10.10.10.11:8006` diblokir dari `dmz-web-01`, dengan pengecualian `traefik-01`), **DR Restore `CT 101`**, dan **HA Failover** (`pve-02` mati → `CT 101` menyala di `pve-01`, **RTO ~2 menit**, **RPO 5 menit ZFS / on-demand offsite**). Detail di [dr-runbook.md](../dr-runbook.md).
-- **Upgrade Level 1 (CI/CD, IaC Hygiene, & Live Sync) — Selesai:**
-  - [x] GitHub Actions CI & Security Gate (`.github/workflows/ci.yml`: `terraform fmt/validate`, `tflint`, `ansible-lint`, `yamllint`, `docker compose config`, `promtool`, `gitleaks`) berstatus **hijau** di branch `master`.
-  - [x] Eksekusi live `bootstrap.yml`, `site.yml` (8 LXC seragam `sysadmin` + UFW + `:9100`), `infra-coverage.yml` (`CT 100` `:9100` & sync offsite per-node), serta reload Prometheus `mon-01` (`14/14` targets `up`).
-  - [ ] Lanjut ke **Level 2** (`Grafana Loki`, `Full Keycloak SSO`, `NetBox Dynamic Inventory`).
+- **Upgrade Level 1 — Selesai:** GitHub Actions CI & Security Gate hijau di `master`, sync `bootstrap.yml`, `site.yml` (8 LXC), `infra-coverage.yml`, dan Prometheus (`14/14` targets `up`).
+- **Upgrade Level 2 — Berjalan:**
+  - [x] **Step 2.1:** Centralized Logging (**Grafana Loki `3.3.2`** di `mon-01` `1536 MB` + **Promtail** di seluruh 11 host untuk `systemd-journal`, **Traefik** JSON log, dan **Nginx** DMZ `https://app.lab.internal`, termasuk fix TLS 1.3 OpenSSL Debian 13).
+  - [ ] **Step 2.2:** End-to-End Zero-Trust Identity (**Keycloak SSO** untuk Grafana, NetBox, & Traefik + **Step-CA SSH Certs**).
+  - [ ] **Step 2.3:** **NetBox Dynamic Inventory** (`nb_inventory`) + Ansible Roles/Vault.
+  - [ ] **Step 2.4:** Deduplicated & Encrypted Offsite Backup (`Restic` / `PBS`).
 
 ## Arsip Log Harian
 
@@ -34,3 +36,4 @@ Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil ver
 | **2026-11-25** | Finalisasi | Sanitasi public repo & sinkronisasi drift IaC; kurasi 14 screenshot; fix NetBox `502 Bad Gateway` & isi 4 prefix IPAM; buat 2 diagram topologi Light Theme (`SVG`/`PNG`); tulis ulang `README.md` & rapikan gaya bahasa `docs/`. | [2026-11-25.md](./2026-11-25.md) |
 | **2026-11-26** | Level 1 Upgrade | Pasang GitHub Actions CI/CD & Gitleaks (`.github/workflows/ci.yml`), pisahkan Ansible Day-0 (`bootstrap.yml`) vs Day-2 (`site.yml`), tambah target `CT 100` & alert CPU/Disk, serta playbook offsite `pve-01`/`pve-02` (`infra-coverage.yml`). | [2026-11-26.md](./2026-11-26.md) |
 | **2026-11-30** | Level 1 Live Sync | CI hijau di `master`; RAM `pve-01`/`pve-02` naik ke `5 GB`; fix permanen NetBox `502` (`unless-stopped`); live sync `bootstrap.yml`, `site.yml` (8 LXC), `infra-coverage.yml` (`CT 100` + `rsync` per-node on-demand), & Prometheus (`14/14` targets `up`). | [2026-11-30.md](./2026-11-30.md) |
+| **2026-12-01** | Level 2 Step 2.1 | Deploy **Grafana Loki** (`mon-01` `1536 MB`) & **Promtail** di seluruh 11 host (`systemd-journal`, **Traefik** JSON log, **Nginx** DMZ `https://app.lab.internal`); fix grup `promtail` & OpenSSL TLS 1.3 Debian 13; verifikasi query LogQL di Grafana Explore. | [2026-12-01.md](./2026-12-01.md) |
