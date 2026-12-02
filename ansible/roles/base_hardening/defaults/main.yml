@@ -1,0 +1,41 @@
+---
+admin_user: sysadmin
+ssh_pub_key_path: "~/.ssh/id_lab.pub"
+
+# Port layanan per host agar UFW tidak memblokir aplikasi saat playbook dijalankan ke seluruh inventory.ini
+host_service_ports:
+  dns-01:
+    - port: "53"
+      proto: tcp
+    - port: "53"
+      proto: udp
+    - port: "5380"
+      proto: tcp
+  step-ca:
+    - port: "9000"
+      proto: tcp
+  netbox-01:
+    - port: "8000"
+      proto: tcp
+  sso-01:
+    - port: "8080"
+      proto: tcp
+  mon-01:
+    - port: "3000"
+      proto: tcp
+    - port: "3100"
+      proto: tcp
+    - port: "9090"
+      proto: tcp
+    - port: "9093"
+      proto: tcp
+    - port: "9221"
+      proto: tcp
+  dmz-web-01:
+    - port: "80"
+      proto: tcp
+  traefik-01:
+    - port: "80"
+      proto: tcp
+    - port: "443"
+      proto: tcp

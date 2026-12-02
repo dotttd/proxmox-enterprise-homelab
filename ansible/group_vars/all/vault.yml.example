@@ -1,0 +1,7 @@
+---
+# Template Ansible Vault untuk secret operasional (salin lalu enkripsi):
+#   cp group_vars/all/vault.yml.example group_vars/all/vault.yml
+#   ansible-vault encrypt group_vars/all/vault.yml
+# File `vault.yml` di-ignore oleh .gitignore agar rahasia terenkripsi lokal tidak mengganggu CI.
+vault_netbox_api_url: "https://netbox.lab.internal"
+vault_netbox_token: "GANTI_DENGAN_NETBOX_TOKEN_V1_ANDA"

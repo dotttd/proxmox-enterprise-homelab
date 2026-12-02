@@ -1,4 +1,12 @@
 ---
-# Main Day-2 Entrypoint Playbook (idempoten, berjalan dengan user `sysadmin` dari inventory.ini)
-- name: Jalankan Base Hardening & Monitoring Agent pada seluruh LXC Lab
-  ansible.builtin.import_playbook: base-hardening.yml
+# Main Day-2 Entrypoint Playbook (idempoten, kompatibel dengan inventory.ini & netbox_inventory.yml)
+# - Dengan static inventory:  ansible-playbook site.yml
+# - Dengan NetBox SSOT:       ansible-playbook -i netbox_inventory.yml site.yml -e target_hosts=tags_lxc-managed
+- name: Terapkan Baseline Hardening, Logging, & SSH CA pada LXC Lab
+  hosts: "{{ target_hosts | default('lab_containers') }}"
+  become: true
+
+  roles:
+    - role: base_hardening
+    - role: promtail
+    - role: ssh_ca

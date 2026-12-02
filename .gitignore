@@ -14,6 +14,9 @@ packer_cache/
 # Ansible
 *.retry
 ansible/inventory-infra.ini
+ansible/group_vars/all/vault.yml
+.vault_pass
+ansible/.vault_pass
 
 # Secrets & Keys
 .env

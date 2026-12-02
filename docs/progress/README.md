@@ -2,7 +2,7 @@
 
 Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil verifikasi lab Proxmox VE dari hari pertama hingga selesai.
 
-## Ringkasan Status Project (per 2026-12-02 11:58 WIB)
+## Ringkasan Status Project (per 2026-12-02 14:21 WIB)
 
 - **Fase 0 — Selesai:** Admin Workstation WSL2 Ubuntu, `Ansible 2.20.1`, `Packer v1.16.2`, `Terraform v1.17.2`, dan struktur repo.
 - **Fase 1 — Selesai:** MikroTik Lab (`RB941-2nD`, RouterOS `6.49.18`) terisolasi (`PRIVATE_OFFICE` + NAT `masquerade`), Cluster `pve-01` & `pve-02` (`5120 MB` / `5 GB` RAM per node) + ZFS `zfs-data` + `PC-Ops` QDevice (`Total votes: 3`), WireGuard di `CT 100`, dan Proxmox SDN VXLAN (`labzone`, `vnet20`, `vnet30`).
@@ -17,7 +17,7 @@ Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil ver
 - **Upgrade Level 2 — Berjalan:**
   - [x] **Step 2.1:** Centralized Logging (**Grafana Loki `3.3.2`** di `mon-01` `1536 MB` + **Promtail** di seluruh 11 host untuk `systemd-journal`, **Traefik** JSON log, dan **Nginx** DMZ `https://app.lab.internal`, termasuk fix TLS 1.3 OpenSSL Debian 13).
   - [x] **Step 2.2:** End-to-End Zero-Trust Identity (**Keycloak SSO** untuk Grafana, NetBox, & Traefik `ForwardAuth` via `oauth2-proxy`, plus **Step-CA SSH User Certificates** via `ansible/ssh-ca.yml`).
-  - [ ] **Step 2.3:** **NetBox Dynamic Inventory** (`nb_inventory`) + Ansible Roles/Vault.
+  - [x] **Step 2.3:** **NetBox Dynamic Inventory** (`nb_inventory`) + Modular 3 Ansible Roles (`base_hardening`, `promtail`, `ssh_ca`) & Ansible Vault (`vault.yml.example`).
   - [ ] **Step 2.4:** Deduplicated & Encrypted Offsite Backup (`Restic` / `PBS`).
 
 ## Arsip Log Harian
@@ -37,4 +37,4 @@ Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil ver
 | **2026-11-26** | Level 1 Upgrade | Pasang GitHub Actions CI/CD & Gitleaks (`.github/workflows/ci.yml`), pisahkan Ansible Day-0 (`bootstrap.yml`) vs Day-2 (`site.yml`), tambah target `CT 100` & alert CPU/Disk, serta playbook offsite `pve-01`/`pve-02` (`infra-coverage.yml`). | [2026-11-26.md](./2026-11-26.md) |
 | **2026-11-30** | Level 1 Live Sync | CI hijau di `master`; RAM `pve-01`/`pve-02` naik ke `5 GB`; fix permanen NetBox `502` (`unless-stopped`); live sync `bootstrap.yml`, `site.yml` (8 LXC), `infra-coverage.yml` (`CT 100` + `rsync` per-node on-demand), & Prometheus (`14/14` targets `up`). | [2026-11-30.md](./2026-11-30.md) |
 | **2026-12-01** | Level 2 Step 2.1 | Deploy **Grafana Loki** (`mon-01` `1536 MB`) & **Promtail** di seluruh 11 host (`systemd-journal`, **Traefik** JSON log, **Nginx** DMZ `https://app.lab.internal`); fix grup `promtail` & OpenSSL TLS 1.3 Debian 13; verifikasi query LogQL di Grafana Explore. | [2026-12-01.md](./2026-12-01.md) |
-| **2026-12-02** | Level 2 Step 2.2 | Fix CI `618` cache/retry; integrasi **Keycloak SSO** ke Grafana, NetBox (`extra.py`), & Traefik (`oauth2-proxy` `ForwardAuth`); aktifkan **Step-CA SSH User CA** (`ansible/ssh-ca.yml`) & uji sertifikat SSH 12 jam. | [2026-12-02.md](./2026-12-02.md) |
+| **2026-12-02** | Level 2 Step 2.2 & 2.3 | **Step 2.2:** Keycloak SSO (Grafana, NetBox, Traefik `oauth2-proxy`) & Step-CA SSH 12h. **Step 2.3:** Seeding 11 host ke NetBox SSOT (`seed_netbox.py`), aktifkan `nb_inventory` (`tags_lxc-managed`), modularisasi 3 role Ansible, & template Ansible Vault. | [2026-12-02.md](./2026-12-02.md) |

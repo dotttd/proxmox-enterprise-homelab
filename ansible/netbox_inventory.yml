@@ -1,0 +1,31 @@
+---
+# Dynamic Inventory dari NetBox SSOT (https://netbox.lab.internal)
+# Prasyarat sebelum menjalankan dari folder ansible/:
+#   export NETBOX_API="https://netbox.lab.internal"
+#   export NETBOX_TOKEN="<token_v1_netbox_anda>"
+#   export ANSIBLE_CONFIG="$PWD/ansible.cfg"
+# Contoh penggunaan:
+#   ansible-inventory -i netbox_inventory.yml --graph
+#   ansible -i netbox_inventory.yml tags_lxc-managed -m ping
+plugin: netbox.netbox.nb_inventory
+api_endpoint: https://netbox.lab.internal
+ca_path: ../root_ca.crt
+validate_certs: true
+config_context: false
+interfaces: false
+services: false
+group_by:
+  - device_roles
+  - tags
+  - platforms
+  - cluster
+  - status
+query_filters:
+  - status: active
+device_query_filters:
+  - has_primary_ip: "true"
+vm_query_filters:
+  - has_primary_ip: "true"
+compose:
+  ansible_user: "'sysadmin' if ('lxc-managed' in (tags | default([]) | map(attribute='slug') | list)) else 'root'"
+  ansible_ssh_private_key_file: "'~/.ssh/id_lab'"

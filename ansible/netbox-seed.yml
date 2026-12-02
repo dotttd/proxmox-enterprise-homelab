@@ -1,0 +1,36 @@
+---
+# Sinkronisasi inventaris SSOT ke NetBox menggunakan token terenkripsi dari Ansible Vault
+# (atau fallback dari environment variable NETBOX_TOKEN).
+# Penggunaan dengan Vault:
+#   ansible-playbook netbox-seed.yml --ask-vault-pass
+- name: Sinkronisasi Inventaris Lab ke NetBox SSOT
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    netbox_api_url: >-
+      {{ vault_netbox_api_url
+      | default(lookup('ansible.builtin.env', 'NETBOX_API')
+      | default('https://netbox.lab.internal', true), true) }}
+    netbox_api_token: "{{ vault_netbox_token | default(lookup('ansible.builtin.env', 'NETBOX_TOKEN'), true) }}"
+
+  tasks:
+    - name: Pastikan token NetBox tersedia (dari Ansible Vault atau NETBOX_TOKEN)
+      ansible.builtin.assert:
+        that:
+          - netbox_api_token | length > 0
+        fail_msg: "Set vault_netbox_token di group_vars/all/vault.yml atau export NETBOX_TOKEN."
+
+    - name: Jalankan skrip seeding NetBox SSOT
+      ansible.builtin.command:
+        cmd: python3 "{{ playbook_dir }}/scripts/seed_netbox.py"
+      environment:
+        NETBOX_API: "{{ netbox_api_url }}"
+        NETBOX_TOKEN: "{{ netbox_api_token }}"
+      register: seed_result
+      changed_when: "'[CREATED]' in seed_result.stdout or '[UPDATED]' in seed_result.stdout"
+
+    - name: Tampilkan ringkasan seeding NetBox
+      ansible.builtin.debug:
+        var: seed_result.stdout_lines

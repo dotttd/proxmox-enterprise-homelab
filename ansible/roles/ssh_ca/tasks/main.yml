@@ -1,0 +1,29 @@
+---
+- name: Ambil SSH User CA public key dari Step-CA (/ssh/roots)
+  ansible.builtin.uri:
+    url: "{{ step_ca_url }}/ssh/roots"
+    return_content: true
+    ca_path: "{{ step_root_ca_file if (step_root_ca_file is file) else omit }}"
+    validate_certs: "{{ step_root_ca_file is file }}"
+  register: step_ssh_roots
+  delegate_to: localhost
+  run_once: true
+  become: false
+
+- name: Pasang SSH User CA public key ke /etc/ssh/ssh_user_ca.pub
+  ansible.builtin.copy:
+    dest: "{{ ssh_user_ca_dest }}"
+    content: "ecdsa-sha2-nistp256 {{ step_ssh_roots.json.userKey[0] }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart SSH
+
+- name: Aktifkan TrustedUserCAKeys di /etc/ssh/sshd_config
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "^#?TrustedUserCAKeys"
+    line: "TrustedUserCAKeys {{ ssh_user_ca_dest }}"
+    state: present
+    validate: "/usr/sbin/sshd -t -f %s"
+  notify: Restart SSH

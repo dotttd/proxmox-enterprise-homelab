@@ -1,0 +1,4 @@
+---
+step_ca_url: "https://10.10.20.11:9000"
+step_root_ca_file: "{{ playbook_dir }}/../root_ca.crt"
+ssh_user_ca_dest: "/etc/ssh/ssh_user_ca.pub"

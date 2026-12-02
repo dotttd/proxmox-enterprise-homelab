@@ -32,7 +32,7 @@ Membangun fondasi jaringan terisolasi, cluster 2-node, dan akses remote terenkri
 ### Tahap 2 — Infrastructure as Code (`Terraform`) & Hardening (`Ansible`) `[x]`
 Mengotomatiskan pembuatan container LXC dan standar keamanan OS:
 - **Declarative Provisioning (`terraform/`):** Konfigurasi [`terraform/main.tf`](./terraform/main.tf), [`terraform/variables.tf`](./terraform/variables.tf), dan [`terraform/outputs.tf`](./terraform/outputs.tf) (`bpg/proxmox`) membuat LXC pada storage `zfs-data`, menyuntikkan DNS internal (`10.10.20.10`) dan SSH public key, lalu otomatis menghasilkan [`ansible/inventory.ini`](./ansible/inventory.ini) dengan user Day-2 (`sysadmin`).
-- **Day-0 Bootstrap & Day-2 Idempotent Hardening (`ansible/`):** Playbook [`ansible/bootstrap.yml`](./ansible/bootstrap.yml) (sekali pakai sebagai `root` pada LXC baru) menyiapkan akun `sysadmin` + sudo + SSH key, kemudian [`ansible/site.yml`](./ansible/site.yml) (mengimpor [`ansible/base-hardening.yml`](./ansible/base-hardening.yml)) berjalan idempoten sebagai `sysadmin` untuk menonaktifkan `PermitRootLogin` & `PasswordAuthentication`, mengaktifkan **UFW** (`default deny incoming`) dengan pemetaan port per layanan (`host_service_ports`), serta memasang `prometheus-node-exporter`.
+- **Day-0 Bootstrap & Day-2 Idempotent Roles (`ansible/`):** Playbook [`ansible/bootstrap.yml`](./ansible/bootstrap.yml) (sekali pakai sebagai `root` pada LXC baru) menyiapkan akun `sysadmin` + sudo + SSH key, kemudian [`ansible/site.yml`](./ansible/site.yml) mengeksekusi 3 role modular (`base_hardening`, `promtail`, `ssh_ca`) secara idempoten (kompatibel dengan [`ansible/inventory.ini`](./ansible/inventory.ini) maupun **NetBox SSOT Dynamic Inventory** [`ansible/netbox_inventory.yml`](./ansible/netbox_inventory.yml)) serta mendukung secret terenkripsi via [`ansible/group_vars/all/vault.yml.example`](./ansible/group_vars/all/vault.yml.example).
 - **CI/CD Quality & Security Gate (`.github/workflows/ci.yml`):** GitHub Actions memvalidasi setiap perubahan dengan `terraform fmt/validate`, `tflint`, `ansible-lint`, `ansible-playbook --syntax-check`, `yamllint`, `docker compose config`, `promtool`, dan `gitleaks`.
 
 ### Tahap 3 — Layanan Inti Internal (DNS, PKI/HTTPS, IPAM, & SSO) `[x]`
@@ -155,7 +155,7 @@ proxmox-enterprise-homelab/
 │   ├── topology-physical.png        # Topologi 1: Jaringan fisik kantor, MikroTik & layer VMware (PNG/SVG)
 │   ├── topology-logical.png         # Topologi 2: Cluster, SDN VXLAN, LXC & WireGuard (PNG/SVG)
 │   ├── network-design.md            # Detail segmen VLAN/VXLAN, IPAM, port fisik & matriks firewall
-│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-14)
+│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-15)
 │   ├── dr-runbook.md                # Prosedur pemulihan bencana & hasil uji RTO/RPO
 │   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-12-02)
 │   └── screenshots/                 # 14 screenshot verifikasi Tahap 1 hingga Tahap 4
@@ -169,13 +169,17 @@ proxmox-enterprise-homelab/
 │   └── main.tf                      # Provisioning LXC `zfs-data` + auto-generate `ansible/inventory.ini`
 ├── ansible/
 │   ├── ansible.cfg                  # Konfigurasi SSH & privilege escalation Ansible
-│   ├── requirements.yml             # Daftar koleksi Ansible (`ansible.posix`, `community.general`)
+│   ├── requirements.yml             # Koleksi Ansible (`ansible.posix`, `community.general`, `netbox.netbox`)
 │   ├── bootstrap.yml                # Day-0 bootstrap user `sysadmin` via `root` pada LXC baru
-│   ├── base-hardening.yml           # Hardening SSH, `sysadmin`, UFW dinamis & `node_exporter`
-│   ├── site.yml                     # Entrypoint Day-2 idempoten (`sysadmin`)
-│   ├── logging.yml                  # Deploy Promtail (journald, Traefik, Nginx) & fix OpenSSL Debian 13
-│   ├── ssh-ca.yml                   # Konfigurasi TrustedUserCAKeys Step-CA pada 8 LXC
-│   ├── templates/                   # Template Jinja2 konfigurasi Promtail (`promtail-config.yml.j2`)
+│   ├── base-hardening.yml           # Wrapper playbook role `base_hardening`
+│   ├── logging.yml                  # Wrapper playbook role `promtail` & fix OpenSSL Debian 13
+│   ├── ssh-ca.yml                   # Wrapper playbook role `ssh_ca` (TrustedUserCAKeys Step-CA)
+│   ├── site.yml                     # Entrypoint Day-2 idempoten (3 role: `base_hardening`, `promtail`, `ssh_ca`)
+│   ├── netbox-seed.yml              # Wrapper playbook seeding inventaris NetBox SSOT
+│   ├── netbox_inventory.yml         # Dynamic Inventory plugin `netbox.netbox.nb_inventory`
+│   ├── group_vars/                  # Template Ansible Vault (`all/vault.yml.example`)
+│   ├── roles/                       # Role modular (`base_hardening/`, `promtail/`, `ssh_ca/`)
+│   ├── scripts/                     # Helper script seeding API NetBox v4 (`seed_netbox.py`)
 │   ├── infra-coverage.yml           # Coverage `node_exporter` `CT 100` & offsite `rsync` `pve-01`/`pve-02`
 │   ├── inventory.ini                # Inventory LXC Day-2 (ter-generate otomatis oleh Terraform)
 │   └── inventory-infra.ini.example  # Template inventory node Proxmox & gateway (`CT 100`)
@@ -195,6 +199,6 @@ proxmox-enterprise-homelab/
 
 ## Dokumentasi Pendukung
 - [Network Design & IPAM](./docs/network-design.md) — Alokasi port fisik, matriks firewall, routing SDN, dan konfigurasi DNS internal.
-- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-14*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
+- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-15*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
 - [Disaster Recovery Runbook](./docs/dr-runbook.md) — Prosedur failover, restore `vzdump`/offsite, pemulihan `chrony`/ACME, dan hasil uji RTO/RPO.
 - [Daily Progress & Troubleshooting Log](./docs/progress/README.md) — Rekam jejak penyelesaian masalah harian selama proses build.
