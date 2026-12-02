@@ -22,7 +22,7 @@
 
 - name: Pastikan user non-root sysadmin tersedia dengan akses sudo
   ansible.builtin.user:
-    name: "{{ admin_user }}"
+    name: "{{ base_hardening_admin_user }}"
     shell: /bin/bash
     groups: sudo
     append: true
@@ -30,8 +30,8 @@
 
 - name: Pastikan izin sudo NOPASSWD untuk sysadmin valid
   ansible.builtin.copy:
-    dest: "/etc/sudoers.d/{{ admin_user }}"
-    content: "{{ admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    dest: "/etc/sudoers.d/{{ base_hardening_admin_user }}"
+    content: "{{ base_hardening_admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
     owner: root
     group: root
     mode: "0440"
@@ -39,9 +39,9 @@
 
 - name: Pastikan SSH Public Key terpasang untuk user sysadmin
   ansible.posix.authorized_key:
-    user: "{{ admin_user }}"
+    user: "{{ base_hardening_admin_user }}"
     state: present
-    key: "{{ lookup('ansible.builtin.file', ssh_pub_key_path) }}"
+    key: "{{ lookup('ansible.builtin.file', base_hardening_ssh_pub_key_path) }}"
 
 - name: Hardening SSH - matikan login root dan password
   ansible.builtin.lineinfile:
@@ -71,14 +71,14 @@
     rule: allow
     port: "{{ item.port }}"
     proto: "{{ item.proto }}"
-  loop: "{{ host_service_ports.get(inventory_hostname, []) }}"
+  loop: "{{ base_hardening_host_service_ports.get(inventory_hostname, []) }}"
 
 - name: Aktifkan UFW firewall dengan default deny incoming
   community.general.ufw:
     state: enabled
     policy: deny
     direction: incoming
-  register: ufw_enable_result
+  register: base_hardening_ufw_enable_result
   failed_when:
-    - ufw_enable_result is failed
-    - "'ufw-init' not in (ufw_enable_result.msg | default(''))"
+    - base_hardening_ufw_enable_result is failed
+    - "'ufw-init' not in (base_hardening_ufw_enable_result.msg | default(''))"

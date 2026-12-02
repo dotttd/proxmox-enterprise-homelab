@@ -78,7 +78,7 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 - **WireGuard di `CT 100`:** RouterOS v6 (`6.49.18`) pada MikroTik hAP lite belum mendukung WireGuard native, sehingga WireGuard Gateway dijalankan di Privileged LXC `100` (`10.10.10.10`, 128 MB RAM) pada `pve-01` dengan `dstnat` UDP `51820` di MikroTik dan `MASQUERADE` di `CT 100`.
 - **Hybrid Port & Proxmox SDN VXLAN:** Driver NIC Windows 11 + VMware Bridged membuang tag VLAN 802.1Q. Manajemen Proxmox memakai **VLAN 10 Untagged (`pvid=10`)** di `ether3` dan `ether4` (`nic0` → `vmbr0`), sedangkan segmen workload (`vnet20` & `vnet30`) memakai **Proxmox SDN VXLAN** dengan router `CT 100`.
 - **DNS Container & Split-DNS Windows 11:** Container Terraform mendapat `dns { servers = ["10.10.20.10"] }` dari `terraform/main.tf`. Pada Laptop 1, Windows **NRPT** mengarahkan `.lab.internal` ke `10.10.20.10` tanpa memengaruhi DNS kantor.
-- **UFW Hardening:** Playbook `ansible/site.yml` (`base-hardening.yml`) telah diterapkan ke seluruh 8 LXC dengan `host_service_ports` (termasuk `:3100` di `mon-01` untuk Loki dan `:80` di `dmz-web-01` untuk Nginx).
+- **UFW Hardening:** Playbook `ansible/site.yml` (`base_hardening` / `base-hardening.yml`) telah diterapkan ke seluruh 8 LXC dengan `base_hardening_host_service_ports` (termasuk `:3100` di `mon-01` untuk Loki dan `:80` di `dmz-web-01` untuk Nginx).
 
 ## 6. Diagram Topologi
 

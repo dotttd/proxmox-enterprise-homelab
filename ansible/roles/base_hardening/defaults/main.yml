@@ -1,9 +1,9 @@
 ---
-admin_user: sysadmin
-ssh_pub_key_path: "~/.ssh/id_lab.pub"
+base_hardening_admin_user: sysadmin
+base_hardening_ssh_pub_key_path: "~/.ssh/id_lab.pub"
 
-# Port layanan per host agar UFW tidak memblokir aplikasi saat playbook dijalankan ke seluruh inventory.ini
-host_service_ports:
+# Port layanan per host agar UFW tidak memblokir aplikasi saat playbook dijalankan ke seluruh inventory
+base_hardening_host_service_ports:
   dns-01:
     - port: "53"
       proto: tcp

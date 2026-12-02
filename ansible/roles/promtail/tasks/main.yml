@@ -62,11 +62,11 @@
     owner: root
     group: root
     mode: "0644"
-  register: grafana_repo
+  register: promtail_grafana_repo
 
 - name: Install Promtail dari repository Grafana
   ansible.builtin.apt:
-    update_cache: "{{ grafana_repo.changed }}"
+    update_cache: "{{ promtail_grafana_repo.changed }}"
     name:
       - promtail
     state: present
