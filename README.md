@@ -38,9 +38,9 @@ Mengotomatiskan pembuatan container LXC dan standar keamanan OS:
 ### Tahap 3 — Layanan Inti Internal (DNS, PKI/HTTPS, IPAM, & SSO) `[x]`
 Membangun layanan infrastruktur internal pada zona `VNet 20 (CORE-INFRA)` dan `VNet 30 (APP-DMZ)`:
 - **Step 3.1 — Internal DNS (`CT 202 dns-01`):** Deploy **Technitium DNS Server** (`10.10.20.10`) untuk authoritative zone `lab.internal`, dipadukan dengan **Windows NRPT** di Laptop 1 agar resolusi `.lab.internal` lewat WireGuard tidak mengganggu DNS kantor.
-- **Step 3.2 — Private PKI & HTTPS Reverse Proxy (`CT 203 step-ca` & `CT 302 traefik-01`):** Deploy **Smallstep Step-CA** (`10.10.20.11:9000`) dengan ACME provisioner dan **Traefik v3.2.3** (`10.10.30.10`) untuk menerbitkan serta memperbarui sertifikat HTTPS (`24 jam`, *auto-renew*) secara otomatis bagi seluruh dashboard `*.lab.internal`.
-- **Step 3.3 — IPAM & DCIM (`CT 204 netbox-01`):** Deploy **NetBox v4.7** di `pve-02` (`2 vCPU`, `2048 MB` RAM, `1024 MB` Swap) melalui `https://netbox.lab.internal` sebagai pencatat prefix subnet (`MGMT`, `CORE-INFRA`, `APP-DMZ`, `WIREGUARD`) dan inventaris host.
-- **Step 3.4 — Centralized SSO/OIDC (`CT 205 sso-01`):** Deploy **Keycloak 26.0** (`https://sso.lab.internal`) dan mengintegrasikannya sebagai OpenID Connect realm (`keycloak`) ke Proxmox VE sehingga akun `dodi@keycloak` dapat login sebagai Administrator.
+- **Step 3.2 — Private PKI, HTTPS Reverse Proxy, & SSH CA (`CT 203 step-ca` & `CT 302 traefik-01`):** Deploy **Smallstep Step-CA** (`10.10.20.11:9000`) dengan ACME provisioner + **SSH User/Host CA** ([`ansible/ssh-ca.yml`](./ansible/ssh-ca.yml)) dan **Traefik v3.2.3** (`10.10.30.10`) untuk sertifikat HTTPS otomatis (`24 jam`, *auto-renew*) seluruh dashboard `*.lab.internal` serta proteksi Traefik Dashboard via `oauth2-proxy` `ForwardAuth`.
+- **Step 3.3 — IPAM & DCIM (`CT 204 netbox-01`):** Deploy **NetBox v4.7** di `pve-02` (`2 vCPU`, `2048 MB` RAM, `1024 MB` Swap) melalui `https://netbox.lab.internal` sebagai pencatat prefix subnet (`MGMT`, `CORE-INFRA`, `APP-DMZ`, `WIREGUARD`) dan inventaris host, terintegrasi dengan **Keycloak OIDC SSO** (`netbox-admin` → superuser).
+- **Step 3.4 — Centralized SSO/OIDC (`CT 205 sso-01`):** Deploy **Keycloak 26.0** (`https://sso.lab.internal`, Realm `lab`) sebagai Identity Provider terpusat untuk **Proxmox VE** (`dodi@keycloak`), **Grafana** (`grafana-admin`), **NetBox** (`netbox-admin`), dan **Traefik Dashboard** (`oauth2-proxy` + role `traefik-admin`).
 
 ### Tahap 4 — Observability, Backup 3-2-1, & Chaos/DR Testing `[x]`
 Memastikan visibilitas layanan, cadangan data offsite, dan validasi ketahanan sistem:
@@ -89,12 +89,12 @@ Menunjukkan tunnel **WireGuard** (`10.10.99.0/24`), koneksi antar-node (**Corosy
 | `CT 101` (`ha-test`) | HA Target | `10.10.20.x` | Workload uji **HA Failover**, ZFS Replication `*/5`, & uji Backup/Restore | — |
 | `CT 201` (`core-app-01`) | `pve-01` | `10.10.20.20` | LXC uji Fase 2 (Ansible SSH/UFW hardening + `node_exporter` `:9100`) | — |
 | `CT 202` (`dns-01`) | `pve-01` | `10.10.20.10` | **Technitium DNS Server** (`:53`, UI `:5380`) — Authoritative zone `lab.internal` | — |
-| `CT 203` (`step-ca`) | `pve-01` | `10.10.20.11` | **Smallstep Step-CA** (`:9000`) — Internal Root/Intermediate PKI + ACME | — |
-| `CT 204` (`netbox-01`) | `pve-02` | `10.10.20.12` | **NetBox v4.7** (`2 vCPU`, `2048 MB` RAM, `1024 MB` Swap) — IPAM & DCIM (`:8000`) | `https://netbox.lab.internal` |
-| `CT 205` (`sso-01`) | `pve-01` | `10.10.20.13` | **Keycloak 26.0** (`768 MB` RAM, `:8080`) — Identity Provider OIDC (`dodi@keycloak`) | `https://sso.lab.internal` |
-| `CT 206` (`mon-01`) | `pve-02` | `10.10.20.14` | **Monitoring & Logging Stack** (`1536 MB` RAM): Prometheus, Grafana, Loki (`:3100`), PVE Exporter, Alertmanager → Telegram `ProxMon` | `https://grafana.lab.internal` |
+| `CT 203` (`step-ca`) | `pve-01` | `10.10.20.11` | **Smallstep Step-CA** (`:9000`) — Internal Root/Intermediate PKI + ACME + **SSH User CA** (`12h` cert) | — |
+| `CT 204` (`netbox-01`) | `pve-02` | `10.10.20.12` | **NetBox v4.7** (`2 vCPU`, `2048 MB` RAM, `1024 MB` Swap) — IPAM & DCIM (`:8000`) + Keycloak OIDC | `https://netbox.lab.internal` |
+| `CT 205` (`sso-01`) | `pve-01` | `10.10.20.13` | **Keycloak 26.0** (`768 MB` RAM, `:8080`) — SSO/OIDC untuk Proxmox, Grafana, NetBox & Traefik | `https://sso.lab.internal` |
+| `CT 206` (`mon-01`) | `pve-02` | `10.10.20.14` | **Monitoring & Logging Stack** (`1536 MB` RAM): Prometheus, Grafana (OIDC), Loki (`:3100`), PVE Exporter, Alertmanager | `https://grafana.lab.internal` |
 | `CT 301` (`dmz-web-01`) | `pve-01` | `10.10.30.20` | **Nginx DMZ Demo App** (`:80`), UFW hardening, `node_exporter` (`:9100`), Promtail | `https://app.lab.internal` |
-| `CT 302` (`traefik-01`) | `pve-01` | `10.10.30.10` | **Traefik v3.2.3** Reverse Proxy (`:80`/`:443`, JSON access log) + ACME otomatis ke `step-ca` | `https://traefik.lab.internal` |
+| `CT 302` (`traefik-01`) | `pve-01` | `10.10.30.10` | **Traefik v3.2.3** Reverse Proxy (`:80`/`:443`, JSON access log) + `oauth2-proxy` `ForwardAuth` | `https://traefik.lab.internal` |
 
 ---
 
@@ -155,9 +155,9 @@ proxmox-enterprise-homelab/
 │   ├── topology-physical.png        # Topologi 1: Jaringan fisik kantor, MikroTik & layer VMware (PNG/SVG)
 │   ├── topology-logical.png         # Topologi 2: Cluster, SDN VXLAN, LXC & WireGuard (PNG/SVG)
 │   ├── network-design.md            # Detail segmen VLAN/VXLAN, IPAM, port fisik & matriks firewall
-│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-13)
+│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-14)
 │   ├── dr-runbook.md                # Prosedur pemulihan bencana & hasil uji RTO/RPO
-│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-12-01)
+│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-12-02)
 │   └── screenshots/                 # 14 screenshot verifikasi Tahap 1 hingga Tahap 4
 ├── mikrotik/
 │   └── mikrotik-lab.rsc             # Export konfigurasi RouterOS MikroTik Lab (sanitized)
@@ -174,6 +174,7 @@ proxmox-enterprise-homelab/
 │   ├── base-hardening.yml           # Hardening SSH, `sysadmin`, UFW dinamis & `node_exporter`
 │   ├── site.yml                     # Entrypoint Day-2 idempoten (`sysadmin`)
 │   ├── logging.yml                  # Deploy Promtail (journald, Traefik, Nginx) & fix OpenSSL Debian 13
+│   ├── ssh-ca.yml                   # Konfigurasi TrustedUserCAKeys Step-CA pada 8 LXC
 │   ├── templates/                   # Template Jinja2 konfigurasi Promtail (`promtail-config.yml.j2`)
 │   ├── infra-coverage.yml           # Coverage `node_exporter` `CT 100` & offsite `rsync` `pve-01`/`pve-02`
 │   ├── inventory.ini                # Inventory LXC Day-2 (ter-generate otomatis oleh Terraform)
@@ -194,6 +195,6 @@ proxmox-enterprise-homelab/
 
 ## Dokumentasi Pendukung
 - [Network Design & IPAM](./docs/network-design.md) — Alokasi port fisik, matriks firewall, routing SDN, dan konfigurasi DNS internal.
-- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-13*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
+- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-14*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
 - [Disaster Recovery Runbook](./docs/dr-runbook.md) — Prosedur failover, restore `vzdump`/offsite, pemulihan `chrony`/ACME, dan hasil uji RTO/RPO.
 - [Daily Progress & Troubleshooting Log](./docs/progress/README.md) — Rekam jejak penyelesaian masalah harian selama proses build.

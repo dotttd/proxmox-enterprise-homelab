@@ -171,3 +171,20 @@ Catatan keputusan teknis utama di lab ini: kendala yang dihadapi, opsi yang dipe
   - Mengatasi timeout HTTPS Debian 13+ di `ansible/logging.yml` dengan membatasi kurva TLS default di `/etc/ssl/openssl.cnf` (`Groups = P-256:X25519:P-384`) agar `ClientHello` berada di bawah MTU 1500 byte.
 - **Alternatif Ditolak:** Menginstall `rsyslog` di semua container hanya untuk menghasilkan `/var/log/auth.log` (menambah overhead & duplikasi storage), atau mengecilkan MTU `vmbr0` di bawah `1500` (berisiko mengganggu VXLAN `MTU 1450` dan traffic LAN).
 - **Konsekuensi:** Seluruh **11 host** (`8 LXC`, `CT 100`, `pve-01`, `pve-02`) mengirim log ke Loki secara real-time untuk query LogQL di Grafana Explore (`traefik`, `nginx`, `sshd`, `sudo`), serta `apt`/HTTPS pada node Proxmox Debian 13 kembali lancar.
+
+---
+
+## ADR-14: End-to-End Keycloak OIDC/`ForwardAuth` SSO & Step-CA Ephemeral SSH Certificates
+
+- **Tanggal:** `2026-12-01` s.d. `2026-12-02` | **Status:** `Accepted` *(Implemented & Verified)*
+- **Konteks:**
+  1. Sebelumnya Keycloak (`CT 205 sso-01`) baru terhubung ke Proxmox VE, sementara Grafana (`mon-01`), NetBox (`netbox-01`), dan Traefik Dashboard (`traefik-01`) masih memakai login lokal terpisah atau belum dilindungi autentikasi sama sekali.
+  2. NetBox `v4.7` (`social_core` `OpenIdConnectAuth`) secara default tidak memetakan role superuser/staff tanpa step pipeline tambahan, dan `social_core.utils.module_member` mewajibkan string *dotted-path* (`netbox_configuration_extra.set_keycloak_roles` sesuai loader `configuration.docker.py`).
+  3. `oauth2-proxy v7.15.6` ketika diberi `ALLOWED_GROUPS` otomatis meminta scope `groups` yang tidak didukung Keycloak (menyebabkan `403 invalid_scope`) serta menolak redirect kembali tanpa `WHITELIST_DOMAINS`.
+  4. Seluruh container masih mengandalkan SSH static key (`~/.ssh/id_lab`), belum mendukung sertifikat SSH jangka pendek.
+- **Keputusan:**
+  - **Grafana & NetBox OIDC:** Menghubungkan Grafana (`GF_AUTH_GENERIC_OAUTH_*` + mount `root_ca.crt` + role `grafana-admin`) dan NetBox (`OpenIdConnectAuth` + `ca-bundle.crt` gabungan + `netbox_configuration_extra.set_keycloak_roles` + role `netbox-admin`) ke Keycloak Realm `lab` dengan mapper `realm-roles` (`roles`).
+  - **Traefik Dashboard `ForwardAuth`:** Menjalankan binary `oauth2-proxy v7.15.6` (~8 MB RSS) di `127.0.0.1:4180` pada `traefik-01` dengan `OAUTH2_PROXY_SCOPE="openid email profile roles"`, `OAUTH2_PROXY_WHITELIST_DOMAINS=traefik.lab.internal`, dan `OAUTH2_PROXY_ALLOWED_GROUPS=traefik-admin` di balik router `traefik-oauth2` + middleware `keycloak-auth`.
+  - **Step-CA SSH User Certificates:** Mengaktifkan SSH User/Host CA pada `step-ca` (`CT 203`, durasi default `8h`, diuji dengan `12h` cert) dan men-deploy `/etc/ssh/ssh_user_ca.pub` + `TrustedUserCAKeys` ke seluruh 8 LXC via `ansible/ssh-ca.yml`, sambil mempertahankan `~/.ssh/id_lab` di `authorized_keys` untuk kebutuhan otomasi Ansible dan akses darurat.
+- **Alternatif Ditolak:** Menghapus `authorized_keys` (`id_lab`) sepenuhnya di homelab (berisiko memutus eksekusi Ansible otomatis saat sertifikat kedaluwarsa), atau menaruh `oauth2-proxy` di container terpisah pada `sso-01` (menambah hop VXLAN dan tekanan RAM pada `CT 205` `768 MB`).
+- **Konsekuensi:** Seluruh web control plane lab (`pve`, `grafana`, `netbox`, `traefik`) kini menggunakan satu pintu autentikasi Keycloak SSO dengan kontrol role terpusat, dan akses SSH mendukung autentikasi sertifikat sementara Step-CA tanpa perlu menyebar public key baru ke setiap host.

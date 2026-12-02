@@ -95,6 +95,7 @@ jobs:
           ansible/site.yml
           ansible/infra-coverage.yml
           ansible/logging.yml
+          ansible/ssh-ca.yml
 
       - name: Run ansible-playbook syntax checks
         working-directory: ansible
@@ -102,6 +103,7 @@ jobs:
           ansible-playbook -i inventory.ini --syntax-check bootstrap.yml
           ansible-playbook -i inventory.ini --syntax-check site.yml
           ansible-playbook -i inventory.ini --syntax-check logging.yml
+          ansible-playbook -i inventory.ini --syntax-check ssh-ca.yml
           ansible-playbook -i inventory-infra.ini.example --syntax-check infra-coverage.yml
 
   yaml-and-monitoring:
