@@ -97,6 +97,7 @@ jobs:
           ansible/logging.yml
           ansible/ssh-ca.yml
           ansible/netbox-seed.yml
+          ansible/backup.yml
 
       - name: Run ansible-playbook syntax checks
         working-directory: ansible
@@ -107,6 +108,7 @@ jobs:
           ansible-playbook -i inventory.ini --syntax-check ssh-ca.yml
           ansible-playbook -i localhost, --syntax-check netbox-seed.yml
           ansible-playbook -i inventory-infra.ini.example --syntax-check infra-coverage.yml
+          ansible-playbook -i inventory-infra.ini.example --syntax-check backup.yml
 
   yaml-and-monitoring:
     name: YAML Lint, Compose & Prometheus Validation

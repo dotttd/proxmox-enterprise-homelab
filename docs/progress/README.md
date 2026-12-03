@@ -2,23 +2,27 @@
 
 Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil verifikasi lab Proxmox VE dari hari pertama hingga selesai.
 
-## Ringkasan Status Project (per 2026-12-02 14:21 WIB)
+## Ringkasan Status Project (per 2026-12-03 11:05 WIB)
 
 - **Fase 0 — Selesai:** Admin Workstation WSL2 Ubuntu, `Ansible 2.20.1`, `Packer v1.16.2`, `Terraform v1.17.2`, dan struktur repo.
-- **Fase 1 — Selesai:** MikroTik Lab (`RB941-2nD`, RouterOS `6.49.18`) terisolasi (`PRIVATE_OFFICE` + NAT `masquerade`), Cluster `pve-01` & `pve-02` (`5120 MB` / `5 GB` RAM per node) + ZFS `zfs-data` + `PC-Ops` QDevice (`Total votes: 3`), WireGuard di `CT 100`, dan Proxmox SDN VXLAN (`labzone`, `vnet20`, `vnet30`).
-- **Fase 2 — Selesai:** Provisioning LXC via `terraform/` dan hardening OS via `ansible/` (termasuk pemisahan Day-0 `bootstrap.yml` vs Day-2 `site.yml`).
-- **Fase 3 — Selesai:** **Technitium DNS** (`10.10.20.10`), **Step-CA PKI/ACME** (`10.10.20.11`), **Traefik v3.2.3** (`10.10.30.10`), **NetBox v4.7** (`10.10.20.12`, 4 prefix IPAM terisi, `restart: unless-stopped`), dan **Keycloak 26.0 SSO/OIDC** (`10.10.20.13`, `dodi@keycloak` Administrator Proxmox).
+- **Fase 1 — Selesai:** MikroTik Lab (`RB941-2nD`, RouterOS `6.49.18`) terisolasi (`PRIVATE_OFFICE` + NAT `masquerade`), Cluster `pve-01` & `pve-02` (`5120 MB` / `5 GB` RAM per node; `3584 MB` pada build awal) + ZFS `zfs-data` + `PC-Ops` QDevice (`Total votes: 3`), WireGuard di `CT 100`, dan Proxmox SDN VXLAN (`labzone`, `vnet20`, `vnet30`).
+- **Fase 2 — Selesai:** Provisioning LXC via `terraform/` dan hardening OS via `ansible/` (pemisahan Day-0 `bootstrap.yml` vs Day-2 `site.yml`).
+- **Fase 3 — Selesai:** **Technitium DNS** (`10.10.20.10`), **Step-CA PKI/ACME** (`10.10.20.11`), **Traefik v3.2.3** (`10.10.30.10`), **NetBox v4.7** (`10.10.20.12`, 4 prefix IPAM + 11 host SSOT, `restart: unless-stopped`), dan **Keycloak 26.0 SSO/OIDC** (`10.10.20.13`, `dodi@keycloak` Administrator Proxmox).
 - **Fase 4 — Selesai:**
-  - [x] **Step 4.1:** Monitoring di `mon-01` (`10.10.20.14`): Prometheus (11 target `node_exporter` termasuk `CT 100`), Grafana (`1860` & `10347`), Alertmanager (Node Down, CPU, RAM, Disk), PVE Exporter.
+  - [x] **Step 4.1:** Monitoring di `mon-01` (`10.10.20.14`): Prometheus (11 target `node_exporter` termasuk `CT 100`), Grafana (`1860` & `10347`), Alertmanager (Node Down, CPU, RAM, Disk, Restic), PVE Exporter.
   - [x] **Step 4.2:** **Uptime Kuma** (`PC-Ops` `:3001`) + Bot Telegram **`ProxMon`**.
-  - [x] **Step 4.3:** Backup `vzdump` (`Keep Last: 1`) + `rsync` offsite per-node (`pve-01` & `pve-02`) ke `PC-Ops:/backups/pve-offsite/<node>/` (mode *on-demand* via `/usr/local/sbin/pve-offsite-sync.sh`).
-  - [x] **Step 4.4:** Uji **Zero-Trust** (`<OFFICE_GW>` & `10.10.10.11:8006` diblokir dari `dmz-web-01`, dengan pengecualian `traefik-01`), **DR Restore `CT 101`**, dan **HA Failover** (`pve-02` mati → `CT 101` menyala di `pve-01`, **RTO ~2 menit**, **RPO 5 menit ZFS / on-demand offsite**). Detail di [dr-runbook.md](../dr-runbook.md).
-- **Upgrade Level 1 — Selesai:** GitHub Actions CI & Security Gate hijau di `master`, sync `bootstrap.yml`, `site.yml` (8 LXC), `infra-coverage.yml`, dan Prometheus (`14/14` targets `up`).
-- **Upgrade Level 2 — Berjalan:**
-  - [x] **Step 2.1:** Centralized Logging (**Grafana Loki `3.3.2`** di `mon-01` `1536 MB` + **Promtail** di seluruh 11 host untuk `systemd-journal`, **Traefik** JSON log, dan **Nginx** DMZ `https://app.lab.internal`, termasuk fix TLS 1.3 OpenSSL Debian 13).
+  - [x] **Step 4.3:** Backup lokal `vzdump` (`Keep Last: 1`) + offsite `rsync` per-node ke `PC-Ops` (kini ditingkatkan ke repo terenkripsi **Restic** di Step 2.4).
+  - [x] **Step 4.4:** Uji **Zero-Trust** (`<OFFICE_GW>` & `10.10.10.11:8006` diblokir dari `dmz-web-01`, dengan pengecualian `traefik-01`), **DR Restore `CT 101`**, dan **HA Failover** (`pve-02` mati → `CT 101` menyala di `pve-01`, **RTO ~2 menit**, **RPO 5 menit ZFS**). Detail di [dr-runbook.md](../dr-runbook.md).
+- **Upgrade Level 1 — Selesai (`2026-11-30`):** GitHub Actions CI & Security Gate hijau di `master`, sync `bootstrap.yml`, `site.yml` (8 LXC), `infra-coverage.yml`, upgrade RAM `5 GB`/node, fix permanen NetBox `502`, dan Prometheus (`14/14` targets `up`).
+- **Upgrade Level 2 — Selesai (`2026-12-03`):**
+  - [x] **Step 2.1:** Centralized Logging (**Grafana Loki `3.3.2`** di `mon-01` `1536 MB` + **Promtail** di 11 host untuk `systemd-journal`, **Traefik** JSON log, dan **Nginx** DMZ `https://app.lab.internal`, termasuk fix TLS 1.3 OpenSSL Debian 13).
   - [x] **Step 2.2:** End-to-End Zero-Trust Identity (**Keycloak SSO** untuk Grafana, NetBox, & Traefik `ForwardAuth` via `oauth2-proxy`, plus **Step-CA SSH User Certificates** via `ansible/ssh-ca.yml`).
   - [x] **Step 2.3:** **NetBox Dynamic Inventory** (`nb_inventory`) + Modular 3 Ansible Roles (`base_hardening`, `promtail`, `ssh_ca`) & Ansible Vault (`vault.yml.example`).
-  - [ ] **Step 2.4:** Deduplicated & Encrypted Offsite Backup (`Restic` / `PBS`).
+  - [x] **Step 2.4:** Deduplicated & Encrypted Offsite Backup (**Restic** via SFTP ke `PC-Ops:/backups/restic-repo` melalui `ansible/backup.yml` & role `restic_backup`, alert `ResticBackupFailed`, serta provisioned **Grafana Dashboard**).
+- **Upgrade Level 3 (Next Lab) — Belum Dieksekusi (`[ ]`):**
+  - [ ] **Cross-Lab SecOps & Hybrid Identity (`enterprise-infrastructure-lab`):** Integrasi **Wazuh SIEM** (pantau `pve-01`, `pve-02`, `CT 100`, `dmz-web-01` + simulasi alert serangan) & federasi **Active Directory `DC01` → Keycloak `CT 205`**.
+  - [ ] **Autonomous Remediation / Advanced GitOps / Chaos Drills:** Self-healing alert webhook atau *VT-x track* (**Packer + K3s + ArgoCD + HashiCorp Vault**) jika hardware mendukung.
+  - *(Cat. Pembersihan Step 2.4 yang belum selesai di host: uji `pve-restic check/restore`, hapus `/backups/pve-offsite` lama di `PC-Ops`, serta commit & push perubahan lokal `2026-12-03`.)*
 
 ## Arsip Log Harian
 
@@ -38,3 +42,4 @@ Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil ver
 | **2026-11-30** | Level 1 Live Sync | CI hijau di `master`; RAM `pve-01`/`pve-02` naik ke `5 GB`; fix permanen NetBox `502` (`unless-stopped`); live sync `bootstrap.yml`, `site.yml` (8 LXC), `infra-coverage.yml` (`CT 100` + `rsync` per-node on-demand), & Prometheus (`14/14` targets `up`). | [2026-11-30.md](./2026-11-30.md) |
 | **2026-12-01** | Level 2 Step 2.1 | Deploy **Grafana Loki** (`mon-01` `1536 MB`) & **Promtail** di seluruh 11 host (`systemd-journal`, **Traefik** JSON log, **Nginx** DMZ `https://app.lab.internal`); fix grup `promtail` & OpenSSL TLS 1.3 Debian 13; verifikasi query LogQL di Grafana Explore. | [2026-12-01.md](./2026-12-01.md) |
 | **2026-12-02** | Level 2 Step 2.2 & 2.3 | **Step 2.2:** Keycloak SSO (Grafana, NetBox, Traefik `oauth2-proxy`) & Step-CA SSH 12h. **Step 2.3:** Seeding 11 host ke NetBox SSOT (`seed_netbox.py`), aktifkan `nb_inventory` (`tags_lxc-managed`), modularisasi 3 role Ansible, & template Ansible Vault. | [2026-12-02.md](./2026-12-02.md) |
+| **2026-12-03** | Level 2 Step 2.4 & Konsolidasi | **Step 2.4 (Level 2 Selesai):** Backup offsite terenkripsi **Restic** (`ansible/backup.yml`) ke `PC-Ops:/backups/restic-repo` + alert & dashboard Grafana; konsolidasi rangkuman **Fase 0–Level 2** & penetapan backlog **Level 3** (*belum dieksekusi*). | [2026-12-03.md](./2026-12-03.md) |

@@ -33,17 +33,21 @@ Prosedur pemulihan layanan, hasil uji RTO/RPO, dan pengecekan keamanan untuk clu
 2. Pilih arsip `.tar.zst` terbaru, klik **Restore**, lalu arahkan **Storage** ke `zfs-data`.
 3. Nyalakan container dan cek konektivitas jaringan (`vnet20`/`vnet30`).
 
-### B. Ambil Arsip dari Offsite `PC-Ops` (Jika Storage Lokal Rusak)
-Skrip `/usr/local/sbin/pve-offsite-sync.sh` (dikelola lewat `ansible/infra-coverage.yml`) menyinkronkan backup dari `pve-01` dan `pve-02` ke direktori terpisah `/backups/pve-offsite/<node>/` di `PC-Ops` (`10.10.99.3`) agar arsip antar node tidak saling menimpa. Untuk efisiensi disk lab, jadwal `vzdump` & cron harian diatur *on-demand* (`Keep Last: 1`) sehingga backup dijalankan manual (*Run now* + `/usr/local/sbin/pve-offsite-sync.sh`) sebelum perubahan besar.
-1. Cek ketersediaan arsip di `PC-Ops` (`10.10.99.3`):
+### B. Pulihkan Arsip dari Repository Restic Terenkripsi di `PC-Ops` (Jika Storage Lokal Rusak)
+Backup offsite terenkripsi & terdeduplikasi dikelola oleh role [`restic_backup`](../ansible/roles/restic_backup/) (`ansible/backup.yml`) ke repository bersama `sftp:root@10.10.99.3:/backups/restic-repo` di `PC-Ops` (`/etc/pve`, `/etc/network`, `/etc/ssh`, `/usr/local/sbin`, dan `/var/lib/vz/dump`). **Simpan salinan `vault_restic_password` di luar cluster**, karena data Restic tidak dapat didekripsi tanpa passphrase tersebut.
+1. Cek daftar snapshot dan integritas repository dari `pve-01` atau `pve-02` memakai wrapper `/usr/local/sbin/pve-restic`:
    ```bash
-   ssh -i /root/.ssh/id_backup root@10.10.99.3 "ls -lh /backups/pve-offsite/ /backups/pve-offsite/pve-01/ /backups/pve-offsite/pve-02/"
+   pve-restic snapshots
+   pve-restic check --read-data-subset=10%
    ```
-2. Salin arsip yang dibutuhkan kembali ke `/var/lib/vz/dump/` di node target (`pve-01` atau `pve-02`):
+2. Pulihkan arsip `.tar.zst` atau file config yang dibutuhkan dari snapshot tertentu (misalnya ke `/tmp/restore-stage`):
    ```bash
-   rsync -avP -e "ssh -i /root/.ssh/id_backup" root@10.10.99.3:/backups/pve-offsite/<node>/<nama-file>.tar.zst /var/lib/vz/dump/
+   pve-restic restore <snapshot_id_atau_latest> --target /tmp/restore-stage --include /var/lib/vz/dump
+   ls -lh /tmp/restore-stage/var/lib/vz/dump/
    ```
-3. Jalankan restore ke `zfs-data` via Web UI atau `pct restore <CTID> /var/lib/vz/dump/<nama-file>.tar.zst --storage zfs-data`.
+3. Salin file `.tar.zst` hasil dekripsi ke `/var/lib/vz/dump/`, lalu restore ke `zfs-data` via Web UI atau `pct restore <CTID> /var/lib/vz/dump/<nama-file>.tar.zst --storage zfs-data` (setelah selesai, hapus `/tmp/restore-stage`).
+
+*(Catatan: jalur lama `/usr/local/sbin/pve-offsite-sync.sh` berbasis `rsync` ke `/backups/pve-offsite/<node>/` telah digantikan oleh `/usr/local/sbin/pve-restic-backup.sh` terenkripsi.)*
 
 ---
 

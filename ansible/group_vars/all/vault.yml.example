@@ -5,3 +5,4 @@
 # File `vault.yml` di-ignore oleh .gitignore agar rahasia terenkripsi lokal tidak mengganggu CI.
 vault_netbox_api_url: "https://netbox.lab.internal"
 vault_netbox_token: "GANTI_DENGAN_NETBOX_TOKEN_V1_ANDA"
+vault_restic_password: "GANTI_DENGAN_PASSPHRASE_RESTIC_KUAT"

@@ -1,0 +1,114 @@
+---
+- name: Pastikan passphrase repository Restic tersedia dari Vault atau variabel
+  ansible.builtin.assert:
+    that:
+      - restic_backup_password | length > 0
+    fail_msg: >-
+      Set vault_restic_password di group_vars/all/vault.yml atau kirim
+      -e restic_backup_password=...
+
+- name: Install Restic dan OpenSSH Client pada node Proxmox
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    name:
+      - restic
+      - openssh-client
+    state: present
+  retries: 2
+  delay: 5
+
+- name: Pastikan SSH key offsite backup tersedia di node Proxmox
+  ansible.builtin.stat:
+    path: "{{ restic_backup_ssh_key }}"
+  register: restic_backup_key_stat
+
+- name: Validasi SSH key offsite backup ditemukan
+  ansible.builtin.assert:
+    that:
+      - restic_backup_key_stat.stat.exists
+    fail_msg: "SSH key {{ restic_backup_ssh_key }} belum tersedia pada {{ inventory_hostname }}."
+
+- name: Pastikan direktori konfigurasi /etc/restic dan textfile exporter tersedia
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - path: /etc/restic
+      mode: "0700"
+    - path: "{{ restic_backup_textfile_dir }}"
+      mode: "0755"
+    - path: /usr/local/sbin
+      mode: "0755"
+
+- name: Simpan passphrase repository Restic secara aman
+  ansible.builtin.copy:
+    dest: "{{ restic_backup_password_file }}"
+    content: "{{ restic_backup_password }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Simpan environment repository dan perintah SFTP Restic
+  ansible.builtin.copy:
+    dest: "{{ restic_backup_env_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      export RESTIC_REPOSITORY="{{ restic_backup_repo }}"
+      export RESTIC_PASSWORD_FILE="{{ restic_backup_password_file }}"
+      RESTIC_SSH_DEST="{{ restic_backup_offsite_user }}@{{ restic_backup_offsite_host }}"
+      RESTIC_SSH_OPTS="-i {{ restic_backup_ssh_key }} -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
+      export RESTIC_SFTP_COMMAND="ssh ${RESTIC_SSH_OPTS} ${RESTIC_SSH_DEST} -s sftp"
+
+- name: Pasang wrapper CLI pve-restic dan skrip backup terenkripsi
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - src: pve-restic.j2
+      dest: /usr/local/sbin/pve-restic
+    - src: pve-restic-backup.sh.j2
+      dest: /usr/local/sbin/pve-restic-backup.sh
+
+- name: Pastikan direktori repository Restic tersedia di PC-Ops
+  ansible.builtin.command:
+    cmd: >-
+      ssh -i {{ restic_backup_ssh_key }} -o BatchMode=yes -o StrictHostKeyChecking=accept-new
+      {{ restic_backup_offsite_user }}@{{ restic_backup_offsite_host }}
+      mkdir -p {{ restic_backup_remote_dir }}
+  run_once: true
+  changed_when: false
+
+- name: Cek apakah repository Restic terenkripsi sudah terinisialisasi
+  ansible.builtin.command:
+    cmd: /usr/local/sbin/pve-restic cat config
+  register: restic_backup_repo_check
+  run_once: true
+  failed_when: false
+  changed_when: false
+
+- name: Inisialisasi repository Restic terenkripsi di PC-Ops jika belum ada
+  ansible.builtin.command:
+    cmd: /usr/local/sbin/pve-restic init
+  register: restic_backup_repo_init
+  run_once: true
+  when: restic_backup_repo_check.rc != 0
+  changed_when: restic_backup_repo_init.rc == 0
+
+- name: Kelola jadwal cron backup Restic terenkripsi (default nonaktif / on-demand)
+  ansible.builtin.cron:
+    name: "Proxmox Restic Encrypted Offsite Backup"
+    user: root
+    hour: "{{ restic_backup_cron_hour }}"
+    minute: "{{ restic_backup_cron_minute }}"
+    job: "/usr/local/sbin/pve-restic-backup.sh >> /var/log/pve-restic-backup.log 2>&1"
+    state: "{{ 'present' if (restic_backup_cron_enabled | bool) else 'absent' }}"

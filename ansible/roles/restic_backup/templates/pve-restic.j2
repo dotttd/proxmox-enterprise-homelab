@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Wrapper CLI Restic dengan repository SFTP, SSH key backup, dan passphrase terkelola
+if [[ ! -f "{{ restic_backup_env_file }}" ]]; then
+  echo "ERROR: {{ restic_backup_env_file }} tidak ditemukan." >&2
+  exit 1
+fi
+
+# shellcheck disable=SC1090
+source "{{ restic_backup_env_file }}"
+
+exec restic \
+  -o "sftp.command=${RESTIC_SFTP_COMMAND}" \
+  "$@"

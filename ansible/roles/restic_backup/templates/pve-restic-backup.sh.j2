@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+NODE_NAME="$(hostname -s)"
+START_TS="$(date +%s)"
+PROM_DIR="{{ restic_backup_textfile_dir }}"
+PROM_FILE="${PROM_DIR}/restic_backup.prom"
+BACKUP_STATUS=0
+SNAPSHOTS_COUNT=0
+
+write_metrics() {
+  local end_ts duration tmp_file
+  end_ts="$(date +%s)"
+  duration=$((end_ts - START_TS))
+  mkdir -p "${PROM_DIR}"
+  tmp_file="$(mktemp "${PROM_DIR}/.restic_backup.prom.XXXXXX")"
+
+  {
+    echo "# HELP restic_backup_last_run_timestamp_seconds Unix timestamp eksekusi terakhir backup Restic"
+    echo "# TYPE restic_backup_last_run_timestamp_seconds gauge"
+    echo "restic_backup_last_run_timestamp_seconds ${end_ts}"
+    echo "# HELP restic_backup_last_status Status eksekusi terakhir Restic (1=sukses, 0=gagal)"
+    echo "# TYPE restic_backup_last_status gauge"
+    echo "restic_backup_last_status ${BACKUP_STATUS}"
+    echo "# HELP restic_backup_duration_seconds Durasi backup & prune Restic dalam detik"
+    echo "# TYPE restic_backup_duration_seconds gauge"
+    echo "restic_backup_duration_seconds ${duration}"
+    echo "# HELP restic_backup_snapshots_count Jumlah snapshot Restic tersimpan untuk host ini"
+    echo "# TYPE restic_backup_snapshots_count gauge"
+    echo "restic_backup_snapshots_count ${SNAPSHOTS_COUNT}"
+    if [[ "${BACKUP_STATUS}" -eq 1 ]]; then
+      echo "# HELP restic_backup_last_success_timestamp_seconds Unix timestamp sukses terakhir backup Restic"
+      echo "# TYPE restic_backup_last_success_timestamp_seconds gauge"
+      echo "restic_backup_last_success_timestamp_seconds ${end_ts}"
+    fi
+  } > "${tmp_file}"
+
+  chmod 0644 "${tmp_file}"
+  mv "${tmp_file}" "${PROM_FILE}"
+}
+
+trap write_metrics EXIT
+
+LOCK_ARGS=()
+if /usr/local/sbin/pve-restic backup --help 2>/dev/null | grep -q -- '--retry-lock'; then
+  LOCK_ARGS=(--retry-lock 5m)
+fi
+
+EXISTING_PATHS=()
+{% for path in restic_backup_paths %}
+if [[ -e "{{ path }}" ]]; then
+  EXISTING_PATHS+=("{{ path }}")
+fi
+{% endfor %}
+
+if [[ -z "${EXISTING_PATHS[*]:-}" ]]; then
+  echo "ERROR: Tidak ada target path backup yang ditemukan di ${NODE_NAME}." >&2
+  exit 1
+fi
+
+echo "[$(date -Iseconds)] Memulai encrypted backup Restic dari ${NODE_NAME}..."
+/usr/local/sbin/pve-restic backup \
+  "${LOCK_ARGS[@]}" \
+  --tag proxmox \
+  --tag "${NODE_NAME}" \
+  "${EXISTING_PATHS[@]}"
+
+echo "[$(date -Iseconds)] Menjalankan retensi & deduplikasi prune untuk host ${NODE_NAME}..."
+/usr/local/sbin/pve-restic forget \
+  "${LOCK_ARGS[@]}" \
+  --host "${NODE_NAME}" \
+  --keep-last "{{ restic_backup_keep_last }}" \
+  --keep-daily "{{ restic_backup_keep_daily }}" \
+  --keep-weekly "{{ restic_backup_keep_weekly }}" \
+  --prune
+
+SNAPSHOTS_COUNT="$(
+  /usr/local/sbin/pve-restic snapshots "${LOCK_ARGS[@]}" --host "${NODE_NAME}" --json \
+    | python3 -c "import sys, json; print(len(json.load(sys.stdin)))" 2>/dev/null || echo 0
+)"
+
+BACKUP_STATUS=1
+echo "[$(date -Iseconds)] Backup Restic ${NODE_NAME} selesai (snapshots=${SNAPSHOTS_COUNT})."

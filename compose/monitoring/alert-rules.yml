@@ -38,3 +38,14 @@ groups:
         annotations:
           summary: "Storage Hampir Penuh pada {{ $labels.instance }}"
           description: "Penggunaan disk root (/) di {{ $labels.instance }} melebihi 85%."
+
+      - alert: ResticBackupFailed
+        expr: restic_backup_last_status == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Backup Restic GAGAL pada {{ $labels.instance }}"
+          description: >-
+            Eksekusi terakhir /usr/local/sbin/pve-restic-backup.sh di
+            {{ $labels.instance }} gagal atau tidak selesai.

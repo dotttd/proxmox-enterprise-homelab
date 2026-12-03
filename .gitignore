@@ -34,5 +34,9 @@ id_rsa*
 Thumbs.db
 .vscode/
 
+# Python
+__pycache__/
+*.py[cod]
+
 GEMINI.md
 

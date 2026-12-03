@@ -9,7 +9,7 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 | **VLAN 10** | `MGMT` | `10.10.10.0/24` | `10.10.10.1` | MikroTik Hybrid (`pvid=10` di `ether3–4`, Access di `ether2`) | Proxmox Web UI, SSH, Ansible, Corosync, uplink `CT 100` |
 | **VNet 20** | `CORE-INFRA` | `10.10.20.0/24` | `10.10.20.1` (`CT 100 eth1`) | Proxmox SDN VXLAN (`labzone`, Tag `20`, MTU `1450`) | Internal DNS (`Technitium`), PKI (`Step-CA`), IPAM (`NetBox`), SSO (`Keycloak`), Monitoring (`mon-01`) |
 | **VNet 30** | `APP-DMZ` | `10.10.30.0/24` | `10.10.30.1` (`CT 100 eth2`) | Proxmox SDN VXLAN (`labzone`, Tag `30`, MTU `1450`) | Reverse Proxy (`Traefik`), Web/App Container (`dmz-web-01`) |
-| **TUNNEL** | `WIREGUARD` | `10.10.99.0/24` | `10.10.99.1` (`CT 100 wg0`) | UDP `51820` via `CT 100` (`wg-gateway`) | Akses Admin Workstation & `PC-Ops` (QDevice, Uptime Kuma, Offsite Backup `rsync`) |
+| **TUNNEL** | `WIREGUARD` | `10.10.99.0/24` | `10.10.99.1` (`CT 100 wg0`) | UDP `51820` via `CT 100` (`wg-gateway`) | Akses Admin Workstation & `PC-Ops` (QDevice, Uptime Kuma, Offsite Backup `Restic SFTP`) |
 
 ## 2. Port Fisik & IPAM
 
@@ -26,7 +26,7 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 | :--- | :--- | :--- | :--- | :--- |
 | `<OFFICE_WAN_IP>` | `MikroTik-Lab` (`ether1`) | Office LAN (WAN) | Aktif | Dipindah dari `<OFFICE_CONFLICT_IP>` karena terpakai Static ARP *IP Phone Backup* kantor. |
 | `10.10.10.1` | `MikroTik-Lab` (`vlan10-mgmt`) | VLAN 10 `MGMT` | Aktif | Gateway & DHCP Server (`bridge-lab` di kolom `Tagged`; `vlan20-core` & `vlan30-dmz` `disabled=yes`). |
-| `10.10.10.10` | `wg-gateway` (`CT 100`) | VLAN 10 `MGMT` | Aktif | Privileged LXC (`128 MB` RAM) di `pve-01`; `MASQUERADE` ke `eth0` + router/DHCP `dnsmasq` SDN. |
+| `10.10.10.10` | `wg-gateway` (`CT 100`) | VLAN 10 `MGMT` | Aktif | Privileged LXC (`128 MB` RAM) di `pve-01`; `MASQUERADE` ke `eth0`, router/DHCP `dnsmasq` SDN, `node_exporter` `:9100`, & Promtail. |
 | `10.10.10.11` | `pve01.lab.internal` (`pve-01`) | VLAN 10 `MGMT` | Aktif | Proxmox VE node 1 (`vmbr0`, `nic0`, `5120 MB` RAM, `zfs-data` 20 GB, `node_exporter` `:9100`). |
 | `10.10.10.12` | `pve02.lab.internal` (`pve-02`) | VLAN 10 `MGMT` | Aktif | Proxmox VE node 2 (`vmbr0`, `nic0`, `5120 MB` RAM, `zfs-data` 20 GB, `node_exporter` `:9100`). |
 | `10.10.10.51–100` | DHCP Pool `dhcp_pool0` | VLAN 10 `MGMT` | Aktif | Pool DHCP untuk Laptop 1 saat terhubung langsung ke `ether2`. |
@@ -41,7 +41,7 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 | `10.10.30.10` | `traefik-01` (`CT 302`) | VNet 30 `APP-DMZ` | Aktif | **Traefik v3.2.3** Reverse Proxy (`pve-01`, `256 MB` RAM) — `:80`/`:443` ACME ke `step-ca`, JSON access log, & `oauth2-proxy` (`127.0.0.1:4180`) `ForwardAuth`. |
 | `10.10.30.20` | `dmz-web-01` (`CT 301`) | VNet 30 `APP-DMZ` | Aktif | **Nginx DMZ Demo App** (`pve-01`, `256 MB` RAM, `:80` → `https://app.lab.internal`, Ansible hardening + UFW + `node_exporter` `:9100`). |
 | `10.10.99.1` | `wg-gateway` (`CT 100 wg0`) | `WIREGUARD` | Aktif | Server WireGuard di `CT 100`, `ListenPort = 51820`. |
-| `10.10.99.3` | `PC-Ops` (Debian 12 VM) | `WIREGUARD` | Aktif | VM di host Windows 10 `PC-Ops` (VMware 15 NAT `<PC_OPS_VMWARE_NAT_IP>`); menjalankan `corosync-qnetd` (`:5403`), **Uptime Kuma** (`:3001`), dan target backup `/backups/pve-offsite/`. |
+| `10.10.99.3` | `PC-Ops` (Debian 12 VM) | `WIREGUARD` | Aktif | VM di host Windows 10 `PC-Ops` (VMware 15 NAT `<PC_OPS_VMWARE_NAT_IP>`); menjalankan `corosync-qnetd` (`:5403`), **Uptime Kuma** (`:3001`), dan target repo Restic terenkripsi `/backups/restic-repo` *(menggantikan `/backups/pve-offsite/`)*. |
 | `10.10.99.10` | Laptop 1 (Admin Workstation) | `WIREGUARD` | Aktif | Split-tunnel WireGuard dari Wi-Fi kantor via `<OFFICE_WAN_IP>:51820` + Windows `NRPT` `.lab.internal` → `10.10.20.10`. |
 
 ## 3. Proxmox SDN (VXLAN), Routing, & DNS
@@ -64,7 +64,7 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 | `APP-DMZ` (`10.10.30.0/24`) → `MGMT` (`10.10.10.0/24`) | `DROP` | Di `CT 100` (`iptables -I FORWARD -i eth2 ! -s 10.10.30.10 -d 10.10.10.0/24 -j DROP` via `PostUp wg0.conf`). Rule lama di MikroTik `disabled=yes` karena routing lewat SDN. **`traefik-01` (`10.10.30.10`)** dikecualikan agar tetap bisa mem-proxy `10.10.10.11:8006`. |
 | `WAN (ether1):51820/udp` → `10.10.10.10:51820` | `DSTNAT` | Meneruskan handshake WireGuard ke `CT 100`. |
 | `10.10.99.0/24` → `10.10.10.0/24` (via `CT 100`) | `MASQUERADE` | Menghindari *asymmetric routing* dari WireGuard ke node Proxmox. |
-| `pve-01/pve-02` ↔ `10.10.99.3` (`TCP 5403`, `TCP 22`) | `ALLOW` | Corosync QDevice (`:5403`) dan offsite backup `rsync` over SSH (`:22`) ke `PC-Ops`. |
+| `pve-01/pve-02` ↔ `10.10.99.3` (`TCP 5403`, `TCP 22`) | `ALLOW` | Corosync QDevice (`:5403`) dan offsite backup **Restic over SFTP** (`:22`, `/usr/local/sbin/pve-restic-backup.sh`) ke `PC-Ops`. |
 | `Lab & Laptop 1` → `10.10.20.10` (`53/tcp+udp`, `5380/tcp`) | `ALLOW` | Resolusi DNS internal & Web UI Technitium DNS. |
 | `Traefik (10.10.30.10)` ↔ `Step-CA (10.10.20.11)` (`9000/tcp`, `80/tcp`) | `ALLOW` | ACME directory (`:9000`) dan verifikasi `HTTP-01` challenge (`:80`). |
 | `Laptop 1` → `Traefik (10.10.30.10)` (`80/443/tcp`) | `ALLOW` | Akses HTTPS ke `pve`, `traefik`, `netbox`, `sso`, `grafana`, dan `app`. |

@@ -44,13 +44,24 @@ Membangun layanan infrastruktur internal pada zona `VNet 20 (CORE-INFRA)` dan `V
 
 ### Tahap 4 — Observability, Backup 3-2-1, & Chaos/DR Testing `[x]`
 Memastikan visibilitas layanan, cadangan data offsite, dan validasi ketahanan sistem:
-- **Step 4.1 — Internal White-Box Monitoring & Logging (`CT 206 mon-01`):** Stack [`compose/monitoring/docker-compose.yml`](./compose/monitoring/docker-compose.yml) di `pve-02` (`1536 MB` RAM) menjalankan **Prometheus** (11 target `node_exporter` termasuk `CT 100 wg-gateway` + `pve-exporter`), **Grafana** (`https://grafana.lab.internal`, dashboard `1860` & `10347`), **Alertmanager** (aturan `InstanceDown`, `HighCpuUsage`, `HighMemoryUsage`, `HighDiskUsage`), dan **Grafana Loki** (`:3100`, TSDB v13, retensi `7 hari`) yang mengumpulkan log `systemd-journal`, **Traefik** JSON access log, dan **Nginx** dari seluruh 11 host via **Promtail** ([`ansible/logging.yml`](./ansible/logging.yml)).
+- **Step 4.1 — Internal White-Box Monitoring & Logging (`CT 206 mon-01`):** Stack [`compose/monitoring/docker-compose.yml`](./compose/monitoring/docker-compose.yml) di `pve-02` (`1536 MB` RAM) menjalankan **Prometheus** (11 target `node_exporter` termasuk `CT 100 wg-gateway` + `pve-exporter`), **Grafana** (`https://grafana.lab.internal`, dashboard `1860`, `10347`, & provisioned **Proxmox Restic Encrypted Offsite Backup**), **Alertmanager** (`InstanceDown`, `HighCpuUsage`, `HighMemoryUsage`, `HighDiskUsage`, `ResticBackupFailed`), dan **Grafana Loki** (`:3100`, TSDB v13, retensi `7 hari`) yang mengumpulkan log `systemd-journal`, **Traefik** JSON access log, dan **Nginx** dari seluruh 11 host via **Promtail** ([`ansible/logging.yml`](./ansible/logging.yml)).
 - **Step 4.2 — Out-of-Band Monitoring & Alerting (`PC-Ops`):** Menjalankan **Uptime Kuma** (`10.10.99.3:3001`) di luar cluster Proxmox agar tetap melapor saat seluruh cluster mati; baik Uptime Kuma maupun Alertmanager terhubung ke Bot Telegram **`ProxMon`**.
-- **Step 4.3 — Backup 3-2-1 (`vzdump` + `rsync` Offsite):** Kombinasi ZFS live (`zfs-data`), snapshot backup lokal `vzdump` (`.tar.zst`, *Keep Last: 1*), dan sinkronisasi `rsync -avP` via SSH/WireGuard dari kedua node (`pve-01` & `pve-02`) ke direktori per-node `PC-Ops:/backups/pve-offsite/<node>/` melalui `/usr/local/sbin/pve-offsite-sync.sh` ([`ansible/infra-coverage.yml`](./ansible/infra-coverage.yml); jadwal harian dapat dijalankan *on-demand* untuk menghemat ruang disk lab).
+- **Step 4.3 — Backup 3-2-1 (`vzdump` + Restic Encrypted Offsite):** Kombinasi ZFS live (`zfs-data`), snapshot backup lokal `vzdump` (`.tar.zst`, *Keep Last: 1*), dan backup **Restic** terenkripsi AES-256 + terdeduplikasi via SFTP/WireGuard dari kedua node (`pve-01` & `pve-02`) ke `PC-Ops:/backups/restic-repo` melalui `/usr/local/sbin/pve-restic-backup.sh` ([`ansible/backup.yml`](./ansible/backup.yml) & role `restic_backup`, dengan ekspor metrik `node_exporter` textfile ke Prometheus/Grafana).
 - **Step 4.4 — Chaos, DR, & Security Testing:**
   - **Zero-Trust DMZ:** Memasang `iptables -I FORWARD -i eth2 ! -s 10.10.30.10 -d 10.10.10.0/24 -j DROP` di `CT 100` (mengecualikan `traefik-01`) dan menguji blokir dari `dmz-web-01` ke LAN kantor maupun Proxmox MGMT.
   - **Restore Backup:** Menghapus paksa `CT 101` lalu memulihkannya penuh dari arsip `.tar.zst` ke `zfs-data`.
   - **HA Failover:** Mematikan paksa `pve-02` saat `CT 101` aktif; `pve-01` otomatis menyalakan `CT 101` dalam **~2 menit (RTO ~120 detik)** dengan **RPO 5 menit** (ZFS Replication).
+
+### Roadmap Upgrade Lanjutan (`Level 1`–`Level 3`)
+- **Level 1 — CI/CD, IaC Hygiene, & Coverage `[x]` (Selesai `2026-11-30`):** GitHub Actions CI & Gitleaks (`.github/workflows/ci.yml`), pemisahan Ansible Day-0 (`bootstrap.yml`) vs Day-2 (`site.yml`), penambahan `CT 100` ke Prometheus (`14/14` targets `up`), perluasan alert CPU/Disk, & upgrade RAM `pve-01`/`pve-02` ke `5120 MB`.
+- **Level 2 — Enterprise Platform, Observability Penuh, & Encrypted Backup `[x]` (Selesai `2026-12-03`):**
+  - **Step 2.1 (`2026-12-01`):** Centralized Logging **Grafana Loki `3.3.2`** (`mon-01` `1536 MB`) + **Promtail** di 11 host (`systemd-journal`, **Traefik** JSON log, & **Nginx** DMZ `https://app.lab.internal`), termasuk workaround TLS 1.3 OpenSSL Debian 13.
+  - **Step 2.2 (`2026-12-02`):** End-to-End **Keycloak SSO** (Grafana, NetBox, & Traefik Dashboard `oauth2-proxy` `ForwardAuth`) + **Step-CA SSH User Certificates** (`ansible/ssh-ca.yml`).
+  - **Step 2.3 (`2026-12-02`):** **NetBox v4.7 SSOT** (`seed_netbox.py`, 11 host) + **Dynamic Inventory** (`netbox_inventory.yml`), modularisasi 3 role Ansible, & template **Ansible Vault**.
+  - **Step 2.4 (`2026-12-03`):** Backup offsite terenkripsi & terdeduplikasi **Restic over SFTP** (`ansible/backup.yml` & role `restic_backup`) ke `PC-Ops:/backups/restic-repo`, alert `ResticBackupFailed`, & provisioned dashboard Grafana.
+- **Level 3 — Next Lab Upgrade `[ ]` *(Belum Dieksekusi)*:**
+  - **Cross-Lab SecOps Integration (`enterprise-infrastructure-lab`):** Integrasi **Wazuh SIEM** (agent/syslog `pve-01`, `pve-02`, `CT 100`, `dmz-web-01` + simulasi deteksi serangan) serta **Hybrid Identity Federation** (Active Directory `DC01` → Keycloak `CT 205`).
+  - **Autonomous Remediation & Advanced GitOps (Opsional):** Webhook Alertmanager self-healing / auto-remediation, chaos drills lanjutan, atau *VT-x track* (**Packer + K3s + ArgoCD + HashiCorp Vault**) jika hardware mendukung.
 
 ---
 
@@ -155,9 +166,9 @@ proxmox-enterprise-homelab/
 │   ├── topology-physical.png        # Topologi 1: Jaringan fisik kantor, MikroTik & layer VMware (PNG/SVG)
 │   ├── topology-logical.png         # Topologi 2: Cluster, SDN VXLAN, LXC & WireGuard (PNG/SVG)
 │   ├── network-design.md            # Detail segmen VLAN/VXLAN, IPAM, port fisik & matriks firewall
-│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-15)
+│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-16)
 │   ├── dr-runbook.md                # Prosedur pemulihan bencana & hasil uji RTO/RPO
-│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-12-02)
+│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-12-03)
 │   └── screenshots/                 # 14 screenshot verifikasi Tahap 1 hingga Tahap 4
 ├── mikrotik/
 │   └── mikrotik-lab.rsc             # Export konfigurasi RouterOS MikroTik Lab (sanitized)
@@ -175,20 +186,22 @@ proxmox-enterprise-homelab/
 │   ├── logging.yml                  # Wrapper playbook role `promtail` & fix OpenSSL Debian 13
 │   ├── ssh-ca.yml                   # Wrapper playbook role `ssh_ca` (TrustedUserCAKeys Step-CA)
 │   ├── site.yml                     # Entrypoint Day-2 idempoten (3 role: `base_hardening`, `promtail`, `ssh_ca`)
+│   ├── backup.yml                   # Deploy backup Restic terenkripsi & terdeduplikasi (`restic_backup`)
 │   ├── netbox-seed.yml              # Wrapper playbook seeding inventaris NetBox SSOT
 │   ├── netbox_inventory.yml         # Dynamic Inventory plugin `netbox.netbox.nb_inventory`
 │   ├── group_vars/                  # Template Ansible Vault (`all/vault.yml.example`)
-│   ├── roles/                       # Role modular (`base_hardening/`, `promtail/`, `ssh_ca/`)
+│   ├── roles/                       # Role modular (`base_hardening/`, `promtail/`, `ssh_ca/`, `restic_backup/`)
 │   ├── scripts/                     # Helper script seeding API NetBox v4 (`seed_netbox.py`)
-│   ├── infra-coverage.yml           # Coverage `node_exporter` `CT 100` & offsite `rsync` `pve-01`/`pve-02`
+│   ├── infra-coverage.yml           # Coverage `node_exporter` `CT 100` & legacy `rsync` `pve-01`/`pve-02`
 │   ├── inventory.ini                # Inventory LXC Day-2 (ter-generate otomatis oleh Terraform)
 │   └── inventory-infra.ini.example  # Template inventory node Proxmox & gateway (`CT 100`)
 ├── compose/
 │   └── monitoring/
 │       ├── docker-compose.yml       # Stack Prometheus, Alertmanager, PVE Exporter, Grafana & Loki
+│       ├── grafana/                 # Provisioning & dashboard JSON (`Proxmox Restic Encrypted Offsite Backup`)
 │       ├── loki-config.yml          # Konfigurasi Loki 3.x single-node (TSDB v13, retensi 7 hari)
 │       ├── prometheus.yml           # Target scrape PVE Exporter & 11 Node Exporters (termasuk CT 100)
-│       ├── alert-rules.yml          # Aturan alert node down, CPU, memori & storage
+│       ├── alert-rules.yml          # Aturan alert node down, CPU, memori, storage & Restic backup
 │       ├── .env.example             # Template credential Grafana
 │       ├── alertmanager.yml.example # Template konfigurasi Telegram bot alert
 │       └── pve.yml.example          # Template credential API Proxmox untuk PVE Exporter
@@ -199,6 +212,6 @@ proxmox-enterprise-homelab/
 
 ## Dokumentasi Pendukung
 - [Network Design & IPAM](./docs/network-design.md) — Alokasi port fisik, matriks firewall, routing SDN, dan konfigurasi DNS internal.
-- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-15*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
+- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-16*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
 - [Disaster Recovery Runbook](./docs/dr-runbook.md) — Prosedur failover, restore `vzdump`/offsite, pemulihan `chrony`/ACME, dan hasil uji RTO/RPO.
 - [Daily Progress & Troubleshooting Log](./docs/progress/README.md) — Rekam jejak penyelesaian masalah harian selama proses build.

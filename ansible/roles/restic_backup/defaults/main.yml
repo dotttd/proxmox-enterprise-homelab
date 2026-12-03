@@ -1,0 +1,32 @@
+---
+restic_backup_offsite_host: "10.10.99.3"
+restic_backup_offsite_user: "root"
+restic_backup_remote_dir: "/backups/restic-repo"
+restic_backup_repo: >-
+  sftp:{{ restic_backup_offsite_user }}@{{ restic_backup_offsite_host }}:{{ restic_backup_remote_dir }}
+restic_backup_ssh_key: "/root/.ssh/id_backup"
+restic_backup_password: "{{ vault_restic_password | default('', true) }}"
+restic_backup_password_file: "/etc/restic/password"
+restic_backup_env_file: "/etc/restic/env"
+
+# Path konfigurasi cluster & arsip vzdump yang di-snapshot secara terenkripsi
+restic_backup_paths:
+  - /etc/pve
+  - /etc/network
+  - /etc/ssh
+  - /usr/local/sbin
+  - /var/lib/vz/dump
+
+# Kebijakan retensi snapshot per node (hemat disk PC-Ops 7.3 GB avail)
+restic_backup_keep_last: 3
+restic_backup_keep_daily: 7
+restic_backup_keep_weekly: 4
+
+# Default false (on-demand lewat /usr/local/sbin/pve-restic-backup.sh);
+# set `-e restic_backup_cron_enabled=true` jika ingin jadwal otomatis harian.
+restic_backup_cron_enabled: false
+restic_backup_cron_hour: "15"
+restic_backup_cron_minute: "15"
+
+# Direktori textfile collector default paket Debian prometheus-node-exporter
+restic_backup_textfile_dir: "/var/lib/prometheus/node-exporter"

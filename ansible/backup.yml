@@ -1,0 +1,10 @@
+---
+# Deploy Backup Restic Terenkripsi & Terdeduplikasi ke Node Proxmox (target: PC-Ops SFTP)
+# Penggunaan:
+#   ansible-playbook -i inventory-infra.ini backup.yml --ask-vault-pass
+- name: Konfigurasi Backup Restic Terenkripsi pada Node Proxmox
+  hosts: pve_nodes
+  become: false
+
+  roles:
+    - role: restic_backup
