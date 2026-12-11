@@ -7,10 +7,17 @@ pve-02 ansible_host=10.10.10.12
 [gateway]
 wg-gateway ansible_host=10.10.10.10
 
+[security_nodes]
+ubuntus ansible_host=10.10.10.15
+
 [pve_nodes:vars]
 ansible_user=root
 ansible_ssh_private_key_file=~/.ssh/id_lab
 
 [gateway:vars]
 ansible_user=root
+ansible_ssh_private_key_file=~/.ssh/id_lab
+
+[security_nodes:vars]
+ansible_user=sysadmin
 ansible_ssh_private_key_file=~/.ssh/id_lab

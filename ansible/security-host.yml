@@ -1,0 +1,13 @@
+---
+# Baseline Hardening, Promtail Logging, & Step-CA SSH CA untuk Host Security (PC-Ubuntus)
+# Penggunaan:
+#   ansible-playbook -i inventory-infra.ini security-host.yml
+#   ansible-playbook -i netbox_inventory.yml security-host.yml -e target_hosts=tags_siem-host
+- name: Terapkan Baseline Hardening, Logging, & SSH CA pada Security Host
+  hosts: "{{ target_hosts | default('security_nodes') }}"
+  become: true
+
+  roles:
+    - role: base_hardening
+    - role: promtail
+    - role: ssh_ca

@@ -2,7 +2,7 @@
 
 Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil verifikasi lab Proxmox VE dari hari pertama hingga selesai.
 
-## Ringkasan Status Project (per 2026-12-03 11:05 WIB)
+## Ringkasan Status Project (per 2026-12-11 13:34 WIB)
 
 - **Fase 0 — Selesai:** Admin Workstation WSL2 Ubuntu, `Ansible 2.20.1`, `Packer v1.16.2`, `Terraform v1.17.2`, dan struktur repo.
 - **Fase 1 — Selesai:** MikroTik Lab (`RB941-2nD`, RouterOS `6.49.18`) terisolasi (`PRIVATE_OFFICE` + NAT `masquerade`), Cluster `pve-01` & `pve-02` (`5120 MB` / `5 GB` RAM per node; `3584 MB` pada build awal) + ZFS `zfs-data` + `PC-Ops` QDevice (`Total votes: 3`), WireGuard di `CT 100`, dan Proxmox SDN VXLAN (`labzone`, `vnet20`, `vnet30`).
@@ -19,10 +19,12 @@ Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil ver
   - [x] **Step 2.2:** End-to-End Zero-Trust Identity (**Keycloak SSO** untuk Grafana, NetBox, & Traefik `ForwardAuth` via `oauth2-proxy`, plus **Step-CA SSH User Certificates** via `ansible/ssh-ca.yml`).
   - [x] **Step 2.3:** **NetBox Dynamic Inventory** (`nb_inventory`) + Modular 3 Ansible Roles (`base_hardening`, `promtail`, `ssh_ca`) & Ansible Vault (`vault.yml.example`).
   - [x] **Step 2.4:** Deduplicated & Encrypted Offsite Backup (**Restic** via SFTP ke `PC-Ops:/backups/restic-repo` melalui `ansible/backup.yml` & role `restic_backup`, alert `ResticBackupFailed`, serta provisioned **Grafana Dashboard**).
-- **Upgrade Level 3 (Next Lab) — Belum Dieksekusi (`[ ]`):**
-  - [ ] **Cross-Lab SecOps & Hybrid Identity (`enterprise-infrastructure-lab`):** Integrasi **Wazuh SIEM** (pantau `pve-01`, `pve-02`, `CT 100`, `dmz-web-01` + simulasi alert serangan) & federasi **Active Directory `DC01` → Keycloak `CT 205`**.
-  - [ ] **Autonomous Remediation / Advanced GitOps / Chaos Drills:** Self-healing alert webhook atau *VT-x track* (**Packer + K3s + ArgoCD + HashiCorp Vault**) jika hardware mendukung.
-  - *(Cat. Pembersihan Step 2.4 yang belum selesai di host: uji `pve-restic check/restore`, hapus `/backups/pve-offsite` lama di `PC-Ops`, serta commit & push perubahan lokal `2026-12-03`.)*
+- **Upgrade Level 3 (Enterprise Security) — Berjalan:**
+  - [x] **Step 3.1 (`2026-12-10`):** Integrasi Dedicated Security Host **`PC-Ubuntus` (`ubuntus`, `10.10.10.15`)** (Ubuntu 22.04 LTS VMware, `4.7 GiB` RAM, `57 GB` LVM) ke NetBox SSOT (`12` host), Ansible (`security-host.yml`), Promtail, dan Prometheus (`:9100`).
+  - [x] **Step 3.2 (`2026-12-10` s.d. `2026-12-11`):** Deploy **Wazuh SIEM `v4.14`** All-in-One di `ubuntus`, ekspos **`https://wazuh.lab.internal`** via Traefik Step-CA, aturan *least-privilege* `1514,1515/tcp` di `CT 100` untuk DMZ, & **4 Active Agents** (`pve-01`, `pve-02`, `traefik-01`, `dmz-web-01`).
+  - [ ] **Step 3.3:** Edge Protection (**WAF OWASP Top 10** + **CrowdSec Active IPS** + isolated `LXC attacker`) & Host/CI Security Auditing (`auditd`, `Lynis`, `Trivy`).
+  - [ ] **Step 3.4 *(Opsional)*:** Cross-Lab Hybrid Identity (`Active Directory DC01` → Keycloak `CT 205`) & Autonomous Remediation Webhook.
+  - *(Cat. Housekeeping Step 2.4 dari `2026-12-03`: pastikan uji `pve-restic check/restore` & pembersihan `/backups/pve-offsite` lama di `PC-Ops` sudah dijalankan bila belum.)*
 
 ## Arsip Log Harian
 
@@ -43,3 +45,5 @@ Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil ver
 | **2026-12-01** | Level 2 Step 2.1 | Deploy **Grafana Loki** (`mon-01` `1536 MB`) & **Promtail** di seluruh 11 host (`systemd-journal`, **Traefik** JSON log, **Nginx** DMZ `https://app.lab.internal`); fix grup `promtail` & OpenSSL TLS 1.3 Debian 13; verifikasi query LogQL di Grafana Explore. | [2026-12-01.md](./2026-12-01.md) |
 | **2026-12-02** | Level 2 Step 2.2 & 2.3 | **Step 2.2:** Keycloak SSO (Grafana, NetBox, Traefik `oauth2-proxy`) & Step-CA SSH 12h. **Step 2.3:** Seeding 11 host ke NetBox SSOT (`seed_netbox.py`), aktifkan `nb_inventory` (`tags_lxc-managed`), modularisasi 3 role Ansible, & template Ansible Vault. | [2026-12-02.md](./2026-12-02.md) |
 | **2026-12-03** | Level 2 Step 2.4 & Konsolidasi | **Step 2.4 (Level 2 Selesai):** Backup offsite terenkripsi **Restic** (`ansible/backup.yml`) ke `PC-Ops:/backups/restic-repo` + alert & dashboard Grafana; konsolidasi rangkuman **Fase 0–Level 2** & penetapan backlog **Level 3** (*belum dieksekusi*). | [2026-12-03.md](./2026-12-03.md) |
+| **2026-12-10** | Level 3 Step 3.1 & 3.2A | Integrasi dedicated host **`PC-Ubuntus` (`ubuntus`, `10.10.10.15`)**: expand LVM `57 GB`, NetBox (`12` host), `security-host.yml`, fix guard `promtail`, Prometheus `:9100`, & instalasi **Wazuh SIEM `v4.14`** All-in-One. | [2026-12-10.md](./2026-12-10.md) |
+| **2026-12-11** | Level 3 Step 3.2B | Fix Netplan `ens33`, ekspos **`https://wazuh.lab.internal`** (Traefik Step-CA), rule *least-privilege* `1514,1515/tcp` di `CT 100` untuk DMZ, role IaC referensi `wazuh_agent`, & enrollment manual **4 Active Agents** (`pve-01`, `pve-02`, `traefik-01`, `dmz-web-01`). | [2026-12-11.md](./2026-12-11.md) |

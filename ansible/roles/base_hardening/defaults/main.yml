@@ -39,3 +39,10 @@ base_hardening_host_service_ports:
       proto: tcp
     - port: "443"
       proto: tcp
+  ubuntus:
+    - port: "443"
+      proto: tcp
+    - port: "1514"
+      proto: tcp
+    - port: "1515"
+      proto: tcp

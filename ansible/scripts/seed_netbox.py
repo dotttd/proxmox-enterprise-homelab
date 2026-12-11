@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Idempotent NetBox seeding script for proxmox-enterprise-homelab (11 hosts).
+"""Idempotent NetBox seeding script for proxmox-enterprise-homelab (12 hosts).
 
-Populates Site, Cluster, Roles, Platforms, Tags, 2 Proxmox Devices (pve-01/02),
+Populates Site, Cluster, Roles, Platforms, Tags, 3 Devices (pve-01/02 + ubuntus),
 9 LXC Virtual Machines (CT 100 + 8 Terraform LXC), interfaces, and Primary IPv4s.
 
 Usage:
@@ -36,12 +36,26 @@ DEVICES = [
     {
         "name": "pve-02",
         "role": "hypervisor",
+        "device_type": "pve-vmware-node",
+        "cluster": "pve-cluster",
         "platform": "debian-13-pve9",
         "ip_cidr": "10.10.10.12/24",
         "dns_name": "pve02.lab.internal",
         "iface": "vmbr0",
         "description": "Proxmox VE 9.2 Node 2 (Laptop 3, 5120 MB RAM, ZFS zfs-data)",
         "tags": ["prometheus-target", "promtail-agent"],
+    },
+    {
+        "name": "ubuntus",
+        "role": "sec-siem",
+        "device_type": "vmware-workstation-vm",
+        "cluster": None,
+        "platform": "ubuntu-2204",
+        "ip_cidr": "10.10.10.15/24",
+        "dns_name": "wazuh.lab.internal",
+        "iface": "ens33",
+        "description": "PC-Ubuntus Dedicated Security & Wazuh SIEM Host (Ubuntu 22.04 LTS, 5 GB RAM, 58 GB Disk)",
+        "tags": ["siem-host", "prometheus-target", "promtail-agent"],
     },
 ]
 
@@ -253,11 +267,23 @@ def main() -> int:
         {"slug": "proxmox"},
         {"name": "Proxmox", "slug": "proxmox"},
     )
-    dev_type = nb.ensure(
-        "dcim/device-types/",
-        {"slug": "pve-vmware-node"},
-        {"manufacturer": mfg["id"], "model": "PVE VMware Node", "slug": "pve-vmware-node"},
+    mfg_vmware = nb.ensure(
+        "dcim/manufacturers/",
+        {"slug": "vmware"},
+        {"name": "VMware", "slug": "vmware"},
     )
+    device_types = {
+        "pve-vmware-node": nb.ensure(
+            "dcim/device-types/",
+            {"slug": "pve-vmware-node"},
+            {"manufacturer": mfg["id"], "model": "PVE VMware Node", "slug": "pve-vmware-node"},
+        ),
+        "vmware-workstation-vm": nb.ensure(
+            "dcim/device-types/",
+            {"slug": "vmware-workstation-vm"},
+            {"manufacturer": mfg_vmware["id"], "model": "VMware Workstation VM", "slug": "vmware-workstation-vm"},
+        ),
+    }
 
     roles = {
         "hypervisor": nb.ensure(
@@ -280,6 +306,11 @@ def main() -> int:
             {"slug": "app-dmz"},
             {"name": "app-dmz", "slug": "app-dmz", "color": "f44336", "vm_role": True},
         ),
+        "sec-siem": nb.ensure(
+            "dcim/device-roles/",
+            {"slug": "sec-siem"},
+            {"name": "sec-siem", "slug": "sec-siem", "color": "e91e63", "vm_role": False},
+        ),
     }
 
     platforms = {
@@ -293,10 +324,16 @@ def main() -> int:
             {"slug": "debian-12"},
             {"name": "Debian 12 (Bookworm)", "slug": "debian-12"},
         ),
+        "ubuntu-2204": nb.ensure(
+            "dcim/platforms/",
+            {"slug": "ubuntu-2204"},
+            {"name": "Ubuntu 22.04 LTS", "slug": "ubuntu-2204"},
+        ),
     }
 
     tag_defs = [
         ("lxc-managed", "009688"),
+        ("siem-host", "e91e63"),
         ("prometheus-target", "9c27b0"),
         ("promtail-agent", "3f51b5"),
     ]
@@ -316,21 +353,19 @@ def main() -> int:
 
     device_ids: dict[str, int] = {}
     for dev in DEVICES:
-        obj = nb.ensure(
-            "dcim/devices/",
-            {"name": dev["name"]},
-            {
-                "name": dev["name"],
-                "role": roles[dev["role"]]["id"],
-                "device_type": dev_type["id"],
-                "site": site["id"],
-                "cluster": cluster["id"],
-                "platform": platforms[dev["platform"]]["id"],
-                "status": "active",
-                "description": dev["description"],
-                "tags": [{"slug": t} for t in dev["tags"]],
-            },
-        )
+        payload: dict[str, Any] = {
+            "name": dev["name"],
+            "role": roles[dev["role"]]["id"],
+            "device_type": device_types[dev.get("device_type", "pve-vmware-node")]["id"],
+            "site": site["id"],
+            "platform": platforms[dev["platform"]]["id"],
+            "status": "active",
+            "description": dev["description"],
+            "tags": [{"slug": t} for t in dev["tags"]],
+        }
+        if dev.get("cluster", "pve-cluster") is not None:
+            payload["cluster"] = cluster["id"]
+        obj = nb.ensure("dcim/devices/", {"name": dev["name"]}, payload)
         device_ids[dev["name"]] = obj["id"]
         iface = nb.ensure(
             "dcim/interfaces/",
@@ -387,7 +422,7 @@ def main() -> int:
         )
         nb.ensure("virtualization/virtual-machines/", {"id": obj["id"]}, {"primary_ip4": ip_obj["id"]})
 
-    print("NetBox SSOT seeding complete (2 Devices + 9 Virtual Machines = 11 hosts).")
+    print("NetBox SSOT seeding complete (3 Devices + 9 Virtual Machines = 12 hosts).")
     return 0
 
 

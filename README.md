@@ -59,9 +59,11 @@ Memastikan visibilitas layanan, cadangan data offsite, dan validasi ketahanan si
   - **Step 2.2 (`2026-12-02`):** End-to-End **Keycloak SSO** (Grafana, NetBox, & Traefik Dashboard `oauth2-proxy` `ForwardAuth`) + **Step-CA SSH User Certificates** (`ansible/ssh-ca.yml`).
   - **Step 2.3 (`2026-12-02`):** **NetBox v4.7 SSOT** (`seed_netbox.py`, 11 host) + **Dynamic Inventory** (`netbox_inventory.yml`), modularisasi 3 role Ansible, & template **Ansible Vault**.
   - **Step 2.4 (`2026-12-03`):** Backup offsite terenkripsi & terdeduplikasi **Restic over SFTP** (`ansible/backup.yml` & role `restic_backup`) ke `PC-Ops:/backups/restic-repo`, alert `ResticBackupFailed`, & provisioned dashboard Grafana.
-- **Level 3 — Next Lab Upgrade `[ ]` *(Belum Dieksekusi)*:**
-  - **Cross-Lab SecOps Integration (`enterprise-infrastructure-lab`):** Integrasi **Wazuh SIEM** (agent/syslog `pve-01`, `pve-02`, `CT 100`, `dmz-web-01` + simulasi deteksi serangan) serta **Hybrid Identity Federation** (Active Directory `DC01` → Keycloak `CT 205`).
-  - **Autonomous Remediation & Advanced GitOps (Opsional):** Webhook Alertmanager self-healing / auto-remediation, chaos drills lanjutan, atau *VT-x track* (**Packer + K3s + ArgoCD + HashiCorp Vault**) jika hardware mendukung.
+- **Level 3 — Enterprise Security (`In Progress`):**
+  - [x] **Step 3.1 (`2026-12-10`):** Integrasi Dedicated Security Host **`PC-Ubuntus` (`ubuntus`, `10.10.10.15`)** (Ubuntu 22.04 LTS di VMware, `4.7 GiB` RAM, `57 GB` disk LVM) ke NetBox SSOT (`12` host), Ansible hardening/UFW (`security-host.yml`), Promtail, dan Prometheus (`:9100`).
+  - [x] **Step 3.2 (`2026-12-10` s.d. `2026-12-11`):** Deploy **Wazuh SIEM `v4.14`** All-in-One (`wazuh-indexer`, `wazuh-manager`, `wazuh-dashboard`) di `ubuntus`, ekspos **`https://wazuh.lab.internal`** via Traefik Step-CA, aturan *least-privilege* `1514,1515/tcp` di `CT 100` untuk DMZ (`dmz-web-01`), & enrollment **4 Active Agents** (`pve-01`, `pve-02`, `traefik-01`, `dmz-web-01`).
+  - [ ] **Step 3.3:** Edge Protection (**WAF OWASP Top 10** + **CrowdSec Active IPS** + isolated `LXC attacker`) & Host/CI Security Auditing (`auditd`, `Lynis`, `Trivy`).
+  - [ ] **Step 3.4 *(Opsional)*:** Cross-Lab Hybrid Identity (`Active Directory DC01` → Keycloak) & Autonomous Remediation Webhook.
 
 ---
 
@@ -95,6 +97,7 @@ Menunjukkan tunnel **WireGuard** (`10.10.99.0/24`), koneksi antar-node (**Corosy
 | `MikroTik-Lab` | Hardware | `10.10.10.1` | RB941-2nD (RouterOS `6.49.18`), NAT, Isolasi Office LAN, `DSTNAT :51820` | — |
 | `pve-01` | Laptop 2 | `10.10.10.11` | Proxmox VE 9.2 (VMware `VMnet0`, `5120 MB` RAM, ZFS `zfs-data`), `:9100` | `https://pve.lab.internal` |
 | `pve-02` | Laptop 3 | `10.10.10.12` | Proxmox VE 9.2 (VMware `VMnet0`, `5120 MB` RAM, ZFS `zfs-data`), `:9100` | — |
+| `ubuntus` (`PC-Ubuntus`) | `PC-Ubuntus` | `10.10.10.15` | Ubuntu 22.04 LTS VM (VMware `VMnet0`, `4.7 GiB` RAM, `57 GB` disk): **Wazuh SIEM `v4.14`**, `:9100`, Promtail | `https://wazuh.lab.internal` |
 | `PC-Ops` | OOB Host | `10.10.99.3` | Debian 12 VM (VMware 15 NAT): `corosync-qnetd` (`:5403`), Uptime Kuma (`:3001`), Offsite Backup | — |
 | `CT 100` (`wg-gateway`) | `pve-01` | `10.10.10.10` / `.20.1` / `.30.1` / `.99.1` | Privileged LXC (`128 MB`), WireGuard Server, `dnsmasq` DHCP, `iptables` Zero-Trust DMZ | — |
 | `CT 101` (`ha-test`) | HA Target | `10.10.20.x` | Workload uji **HA Failover**, ZFS Replication `*/5`, & uji Backup/Restore | — |
@@ -166,9 +169,9 @@ proxmox-enterprise-homelab/
 │   ├── topology-physical.png        # Topologi 1: Jaringan fisik kantor, MikroTik & layer VMware (PNG/SVG)
 │   ├── topology-logical.png         # Topologi 2: Cluster, SDN VXLAN, LXC & WireGuard (PNG/SVG)
 │   ├── network-design.md            # Detail segmen VLAN/VXLAN, IPAM, port fisik & matriks firewall
-│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-16)
+│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-17)
 │   ├── dr-runbook.md                # Prosedur pemulihan bencana & hasil uji RTO/RPO
-│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-12-03)
+│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-12-11)
 │   └── screenshots/                 # 14 screenshot verifikasi Tahap 1 hingga Tahap 4
 ├── mikrotik/
 │   └── mikrotik-lab.rsc             # Export konfigurasi RouterOS MikroTik Lab (sanitized)
@@ -187,20 +190,22 @@ proxmox-enterprise-homelab/
 │   ├── ssh-ca.yml                   # Wrapper playbook role `ssh_ca` (TrustedUserCAKeys Step-CA)
 │   ├── site.yml                     # Entrypoint Day-2 idempoten (3 role: `base_hardening`, `promtail`, `ssh_ca`)
 │   ├── backup.yml                   # Deploy backup Restic terenkripsi & terdeduplikasi (`restic_backup`)
+│   ├── security-host.yml            # Hardening, Promtail, & SSH CA untuk host security (`ubuntus`)
+│   ├── wazuh-agent.yml              # Referensi IaC deploy/enroll role `wazuh_agent` ke host lab
 │   ├── netbox-seed.yml              # Wrapper playbook seeding inventaris NetBox SSOT
 │   ├── netbox_inventory.yml         # Dynamic Inventory plugin `netbox.netbox.nb_inventory`
 │   ├── group_vars/                  # Template Ansible Vault (`all/vault.yml.example`)
-│   ├── roles/                       # Role modular (`base_hardening/`, `promtail/`, `ssh_ca/`, `restic_backup/`)
-│   ├── scripts/                     # Helper script seeding API NetBox v4 (`seed_netbox.py`)
+│   ├── roles/                       # Role modular (`base_hardening/`, `promtail/`, `ssh_ca/`, `restic_backup/`, `wazuh_agent/`)
+│   ├── scripts/                     # Helper script seeding API NetBox v4 (`seed_netbox.py`, 12 host)
 │   ├── infra-coverage.yml           # Coverage `node_exporter` `CT 100` & legacy `rsync` `pve-01`/`pve-02`
 │   ├── inventory.ini                # Inventory LXC Day-2 (ter-generate otomatis oleh Terraform)
-│   └── inventory-infra.ini.example  # Template inventory node Proxmox & gateway (`CT 100`)
+│   └── inventory-infra.ini.example  # Template inventory node Proxmox, gateway (`CT 100`), & `security_nodes`
 ├── compose/
 │   └── monitoring/
 │       ├── docker-compose.yml       # Stack Prometheus, Alertmanager, PVE Exporter, Grafana & Loki
 │       ├── grafana/                 # Provisioning & dashboard JSON (`Proxmox Restic Encrypted Offsite Backup`)
 │       ├── loki-config.yml          # Konfigurasi Loki 3.x single-node (TSDB v13, retensi 7 hari)
-│       ├── prometheus.yml           # Target scrape PVE Exporter & 11 Node Exporters (termasuk CT 100)
+│       ├── prometheus.yml           # Target scrape PVE Exporter & 12 Node Exporters (termasuk CT 100 & ubuntus)
 │       ├── alert-rules.yml          # Aturan alert node down, CPU, memori, storage & Restic backup
 │       ├── .env.example             # Template credential Grafana
 │       ├── alertmanager.yml.example # Template konfigurasi Telegram bot alert
@@ -212,6 +217,6 @@ proxmox-enterprise-homelab/
 
 ## Dokumentasi Pendukung
 - [Network Design & IPAM](./docs/network-design.md) — Alokasi port fisik, matriks firewall, routing SDN, dan konfigurasi DNS internal.
-- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-16*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
+- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-17*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
 - [Disaster Recovery Runbook](./docs/dr-runbook.md) — Prosedur failover, restore `vzdump`/offsite, pemulihan `chrony`/ACME, dan hasil uji RTO/RPO.
 - [Daily Progress & Troubleshooting Log](./docs/progress/README.md) — Rekam jejak penyelesaian masalah harian selama proses build.

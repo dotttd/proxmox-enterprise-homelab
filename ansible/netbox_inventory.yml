@@ -27,5 +27,7 @@ device_query_filters:
 vm_query_filters:
   - has_primary_ip: "true"
 compose:
-  ansible_user: "'sysadmin' if ('lxc-managed' in (tags | default([]) | map(attribute='slug') | list)) else 'root'"
+  ansible_user: >-
+    'sysadmin' if ('lxc-managed' in (tags | default([]) | map(attribute='slug') | list)
+    or 'siem-host' in (tags | default([]) | map(attribute='slug') | list)) else 'root'
   ansible_ssh_private_key_file: "'~/.ssh/id_lab'"

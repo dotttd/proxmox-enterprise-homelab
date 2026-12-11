@@ -1,0 +1,83 @@
+---
+- name: Install paket prasyarat repository APT Wazuh
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+    state: present
+  retries: 2
+  delay: 5
+
+- name: Pastikan direktori /etc/apt/keyrings tersedia untuk Wazuh
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Unduh GPG key resmi repository Wazuh
+  ansible.builtin.get_url:
+    url: "{{ wazuh_agent_repo_gpg_url }}"
+    dest: /etc/apt/keyrings/wazuh.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Daftarkan repository APT Wazuh 4.x
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/wazuh.list
+    content: "{{ wazuh_agent_repo_line }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+  register: wazuh_agent_apt_repo
+
+- name: Install paket wazuh-agent
+  ansible.builtin.apt:
+    update_cache: "{{ wazuh_agent_apt_repo.changed }}"
+    name:
+      - wazuh-agent
+    state: present
+  environment:
+    WAZUH_MANAGER: "{{ wazuh_agent_manager_ip }}"
+    WAZUH_AGENT_NAME: "{{ inventory_hostname }}"
+  retries: 2
+  delay: 5
+
+- name: Pastikan alamat Wazuh Manager di /var/ossec/etc/ossec.conf sesuai
+  ansible.builtin.lineinfile:
+    path: /var/ossec/etc/ossec.conf
+    regexp: '^\s*<address>.*</address>'
+    line: "      <address>{{ wazuh_agent_manager_ip }}</address>"
+    firstmatch: true
+    state: present
+  notify: Restart Wazuh Agent
+
+- name: Cek apakah agent sudah memiliki key autentikasi (client.keys)
+  ansible.builtin.stat:
+    path: /var/ossec/etc/client.keys
+  register: wazuh_agent_client_keys
+
+- name: Daftarkan agent ke Wazuh Manager ({{ wazuh_agent_manager_ip }})
+  ansible.builtin.command:
+    cmd: >-
+      /var/ossec/bin/agent-auth
+      -m {{ wazuh_agent_manager_ip }}
+      -p {{ wazuh_agent_registration_port }}
+      -A {{ inventory_hostname }}
+  register: wazuh_agent_enroll_result
+  when:
+    - not wazuh_agent_client_keys.stat.exists or (wazuh_agent_client_keys.stat.size | default(0)) == 0
+  changed_when: wazuh_agent_enroll_result.rc == 0
+  notify: Restart Wazuh Agent
+
+- name: Pastikan layanan wazuh-agent aktif dan enabled
+  ansible.builtin.service:
+    name: wazuh-agent
+    state: started
+    enabled: true

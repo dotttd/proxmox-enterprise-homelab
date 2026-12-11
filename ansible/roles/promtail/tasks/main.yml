@@ -9,7 +9,7 @@
     line: "ssl_conf = ssl_sect"
     state: present
   when:
-    - ansible_facts['os_family'] == 'Debian'
+    - ansible_facts['distribution'] == 'Debian'
     - ansible_facts['distribution_major_version'] | int >= 13
 
 - name: Batasi kurva TLS default agar ClientHello di bawah MTU pada Debian 13+
@@ -24,7 +24,7 @@
       Groups = P-256:X25519:P-384
     state: present
   when:
-    - ansible_facts['os_family'] == 'Debian'
+    - ansible_facts['distribution'] == 'Debian'
     - ansible_facts['distribution_major_version'] | int >= 13
 
 - name: Install paket prasyarat repository HTTPS Grafana

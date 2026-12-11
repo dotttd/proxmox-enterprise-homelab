@@ -1,0 +1,11 @@
+---
+# Deploy dan daftarkan Wazuh Agent ke Wazuh Manager (ubuntus: 10.10.10.15)
+# Penggunaan:
+#   - Node Proxmox: ansible-playbook -i inventory-infra.ini wazuh-agent.yml -e target_hosts=pve_nodes
+#   - LXC NetBox:   ansible-playbook -i netbox_inventory.yml wazuh-agent.yml -e target_hosts=tags_lxc-managed --ask-vault-pass
+- name: Deploy & Enroll Wazuh Agent pada Host Lab
+  hosts: "{{ target_hosts | default('lab_containers') }}"
+  become: true
+
+  roles:
+    - role: wazuh_agent

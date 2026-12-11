@@ -1,0 +1,7 @@
+---
+wazuh_agent_manager_ip: "10.10.10.15"
+wazuh_agent_manager_port: 1514
+wazuh_agent_registration_port: 1515
+wazuh_agent_repo_gpg_url: "https://packages.wazuh.com/key/GPG-KEY-WAZUH"
+wazuh_agent_repo_line: >-
+  deb [signed-by=/etc/apt/keyrings/wazuh.asc] https://packages.wazuh.com/4.x/apt/ stable main
