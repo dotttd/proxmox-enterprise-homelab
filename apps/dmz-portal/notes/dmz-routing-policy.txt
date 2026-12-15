@@ -1,0 +1,17 @@
+DOCUMENT ID : NET-POL-VNET30
+CLASSIFICATION: INTERNAL OPERATIONAL USE
+SEGMENT     : VNet 30 APP-DMZ (10.10.30.0/24)
+OWNER       : Network & Security Operations
+
+1. INGRESS & TLS TERMINATION
+   - External HTTPS requests for app.lab.internal terminate on traefik-01
+     (10.10.30.10:443) using automated Step-CA ACME certificates.
+   - Upstream HTTP traffic is forwarded over VNet 30 to dmz-web-01
+     (10.10.30.20:80) and inspected inline by Suricata IPS (NFQUEUE).
+
+2. ZERO-TRUST EGRESS CONTROLS
+   - Direct initiation from 10.10.30.20 to Management VLAN 10 (10.10.10.0/24)
+     is blocked at CT 100, except explicit TCP 1514/1515 telemetry towards
+     Wazuh Manager (10.10.10.15).
+   - Nginx access and error logs are retained at /var/log/nginx/ for Promtail
+     and Wazuh Agent collection.

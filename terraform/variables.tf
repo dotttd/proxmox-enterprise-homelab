@@ -116,7 +116,8 @@ variable "containers" {
       ip_cidr = "10.10.30.20/24"
       gateway = "10.10.30.1"
       cores   = 1
-      memory  = 256
+      memory  = 512
+      swap    = 512
       disk_gb = 4
     }
     "traefik-01" = {
@@ -126,7 +127,8 @@ variable "containers" {
       ip_cidr = "10.10.30.10/24"
       gateway = "10.10.30.1"
       cores   = 1
-      memory  = 256
+      memory  = 512
+      swap    = 512
       disk_gb = 4
     }
   }

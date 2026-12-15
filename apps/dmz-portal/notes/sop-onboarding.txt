@@ -1,0 +1,19 @@
+DOCUMENT ID : SOP-IT-2026-01
+CLASSIFICATION: INTERNAL OPERATIONAL USE
+UPDATED     : 2026-12-01
+OWNER       : Identity & PKI Governance Team
+
+1. PURPOSE
+   Standard procedure for provisioning engineer workstation access to internal
+   services hosted on VNet 20 (CORE-INFRA) and VNet 30 (APP-DMZ).
+
+2. ACCESS PREREQUISITES
+   a. Issue WireGuard client profile via wg-gateway (CT 100 / 10.10.99.0/24).
+   b. Configure split-DNS (Windows NRPT) pointing *.lab.internal to 10.10.20.10.
+   c. Install internal Smallstep Root CA certificate (root_ca.crt) into the
+      local workstation trust store.
+
+3. IDENTITY & SHORT-LIVED SSH ACCESS
+   a. Assign user role group in Keycloak Realm 'lab' (sso.lab.internal).
+   b. Request ephemeral 8-hour SSH user certificate via step-cli against
+      ca.lab.internal:9000 before connecting to managed containers.

@@ -1,0 +1,15 @@
+DOCUMENT ID : OPS-MAINT-2026-12
+CLASSIFICATION: INTERNAL OPERATIONAL USE
+WINDOW      : Sunday 02:00 - 04:00 WIB
+OWNER       : Platform & Virtualization Team
+
+1. SCHEDULED CLUSTER TASKS
+   - Verify ZFS pool health (zfs-data) and 5-minute replication lag between
+     pve-01 (10.10.10.11) and pve-02 (10.10.10.12).
+   - Confirm 3-vote Corosync quorum state with external QDevice on PC-Ops.
+   - Validate nightly Restic encrypted SFTP backup metrics in Grafana.
+
+2. ROLLING REBOOT ORDER
+   - Drain non-critical workloads or verify HA failover status.
+   - Maintain dns-01 (CT 202), step-ca (CT 203), and traefik-01 (CT 302)
+     availability prior to application container restarts.

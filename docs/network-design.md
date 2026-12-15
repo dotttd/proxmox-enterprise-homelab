@@ -39,8 +39,9 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 | `10.10.20.14` | `mon-01` (`CT 206`) | VNet 20 `CORE-INFRA` | Aktif | **Monitoring & Logging Stack** (`pve-02`, `1536 MB` RAM, `8 GB` disk): Prometheus (`:9090`), Alertmanager (`:9093`), PVE Exporter (`:9221`), Loki (`:3100`), Grafana (`:3000` → `https://grafana.lab.internal`, OIDC SSO). |
 | `10.10.20.20` | `core-app-01` (`CT 201`) | VNet 20 `CORE-INFRA` | Aktif | LXC uji Fase 2 (`pve-01`, `256 MB` RAM, Ansible hardening + `node_exporter` `:9100`). |
 | `10.10.30.1` | `wg-gateway` (`CT 100 eth2`) | VNet 30 `APP-DMZ` | Aktif | Gateway & DHCP (`dnsmasq` `.51–.200`, DNS `10.10.20.10`) untuk `vnet30`. |
-| `10.10.30.10` | `traefik-01` (`CT 302`) | VNet 30 `APP-DMZ` | Aktif | **Traefik v3.2.3** Reverse Proxy (`pve-01`, `256 MB` RAM) — `:80`/`:443` ACME ke `step-ca`, JSON access log, & `oauth2-proxy` (`127.0.0.1:4180`) `ForwardAuth`. |
-| `10.10.30.20` | `dmz-web-01` (`CT 301`) | VNet 30 `APP-DMZ` | Aktif | **Nginx DMZ Demo App** (`pve-01`, `256 MB` RAM, `:80` → `https://app.lab.internal`, Ansible hardening + UFW + `node_exporter` `:9100`). |
+| `10.10.30.10` | `traefik-01` (`CT 302`) | VNet 30 `APP-DMZ` | Aktif | **Traefik v3.2.3** (`pve-01`, `512 MB` RAM/Swap) — `:80`/`:443` Step-CA ACME, `oauth2-proxy`, **Suricata `7.0.10` IPS (`NFQUEUE`)**, `wazuh-agent`. |
+| `10.10.30.20` | `dmz-web-01` (`CT 301`) | VNet 30 `APP-DMZ` | Aktif | **Nginx + DMZ Demo Portal** (`pve-01`, `256 MB` RAM, `:80` → `127.0.0.1:5000`), UFW, `node_exporter`, Promtail, `wazuh-agent`. |
+| `10.10.30.50` | `attacker` (`CT 303`) | VNet 30 `APP-DMZ` | Aktif | LXC uji serangan terisolasi (`pve-01`, `256 MB` RAM, Debian 12): `nmap`, `curl`, `hydra`. |
 | `10.10.99.1` | `wg-gateway` (`CT 100 wg0`) | `WIREGUARD` | Aktif | Server WireGuard di `CT 100`, `ListenPort = 51820`. |
 | `10.10.99.3` | `PC-Ops` (Debian 12 VM) | `WIREGUARD` | Aktif | VM di host Windows 10 `PC-Ops` (VMware 15 NAT `<PC_OPS_VMWARE_NAT_IP>`); menjalankan `corosync-qnetd` (`:5403`), **Uptime Kuma** (`:3001`), dan target repo Restic terenkripsi `/backups/restic-repo` *(menggantikan `/backups/pve-offsite/`)*. |
 | `10.10.99.10` | Laptop 1 (Admin Workstation) | `WIREGUARD` | Aktif | Split-tunnel WireGuard dari Wi-Fi kantor via `<OFFICE_WAN_IP>:51820` + Windows `NRPT` `.lab.internal` → `10.10.20.10`. |
@@ -70,7 +71,8 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 | `Traefik (10.10.30.10)` ↔ `Step-CA (10.10.20.11)` (`9000/tcp`, `80/tcp`) | `ALLOW` | ACME directory (`:9000`) dan verifikasi `HTTP-01` challenge (`:80`). |
 | `Laptop 1` → `Traefik (10.10.30.10)` (`80/443/tcp`) | `ALLOW` | Akses HTTPS ke `pve`, `traefik`, `netbox`, `sso`, `grafana`, `app`, dan `wazuh`. |
 | `Traefik` → Backends (`pve-01:8006`, `ubuntus:443`, `netbox:8000`, `sso:8080`, `mon:3000`, `dmz-web:80`) | `ALLOW` | Routing internal lintas `vnet30`, `vnet20`, dan `VLAN 10`. |
-| `Wazuh Agents` (`pve-01`, `pve-02`, `traefik-01`, `dmz-web-01`) → `ubuntus (10.10.10.15)` (`1514/tcp`, `1515/tcp`) | `ALLOW` | Enrollment & telemetri terenkripsi Wazuh Agent ke Manager (`ubuntus`). |
+| `Wazuh Agents` (`11` host/LXC) → `ubuntus (10.10.10.15)` (`1514/tcp`, `1515/tcp`) | `ALLOW` | Enrollment & telemetri terenkripsi Wazuh Agent (termasuk `eve.json` Suricata dari `traefik-01`) ke Manager (`ubuntus`). |
+| `ubuntus (10.10.10.15)` → `api.telegram.org` (`443/tcp`) | `ALLOW` | Integrasi Wazuh `custom-telegram` (`level >= 6`, grup `suricata,attack,web,authentication_failures,sshd`) → Bot `ProxMon`. |
 | `pve-01`, `mon-01`, `netbox-01`, `traefik-01` → `sso.lab.internal` (`10.10.30.10:443`) | `ALLOW` | Pertukaran token OIDC Proxmox, Grafana, NetBox, & `oauth2-proxy` (`ForwardAuth`) ↔ Keycloak (mempercayai `root_ca.crt`). |
 | `Prometheus (10.10.20.14)` → Targets (`9100/tcp`, `9221/tcp`, `9093/tcp`) | `ALLOW` | Scraping `node_exporter` (12 host termasuk `ubuntus`), `pve-exporter`, dan pengiriman alert via `Alertmanager`. |
 | `Promtail (12 Host)` → `Loki (10.10.20.14:3100/tcp)` | `ALLOW` | Push terpusat log `systemd-journal`, `traefik`, dan `nginx` dari 8 LXC, `CT 100`, `pve-01`, `pve-02`, dan `ubuntus`. |
@@ -99,7 +101,7 @@ flowchart TB
 
   Office <-->|"WAN ether1 (Lab->Office DROP)"| MT
   Admin -.->|"WireGuard 10.10.99.10 (UDP 51820)"| CT100
-  PCOps -.->|"WireGuard 10.10.99.3 (QDevice :5403 + rsync :22)"| CT100
+  PCOps -.->|"WireGuard 10.10.99.3 (QDevice :5403 + Restic SFTP :22)"| CT100
 
   subgraph Cluster["Proxmox VE Cluster (pve-cluster) - ZFS Replication + SDN VXLAN"]
     subgraph PVE1["pve-01 (10.10.10.11)"]
@@ -108,8 +110,9 @@ flowchart TB
       CA["step-ca Internal PKI (10.10.20.11)"]
       SSO["sso-01 Keycloak OIDC (10.10.20.13)"]
       CoreApp["core-app-01 (10.10.20.20)"]
-      Traefik["traefik-01 Reverse Proxy (10.10.30.10)"]
+      Traefik["traefik-01 + Suricata IPS (10.10.30.10)"]
       DMZ["dmz-web-01 (10.10.30.20 - Blocked to MGMT)"]
+      Attacker["CT 303 attacker (10.10.30.50)"]
     end
 
     subgraph PVE2["pve-02 (10.10.10.12)"]
@@ -123,5 +126,5 @@ flowchart TB
   MT -->|"VLAN 10 MGMT (10.10.10.15)"| SIEM["ubuntus - Wazuh SIEM v4.14 (PC-Ubuntus)"]
   PVE1 <-->|"ZFS Replication & Corosync"| PVE2
   CT100 --- DNS & CA & SSO & CoreApp & NetBox & Mon
-  CT100 --- Traefik & DMZ
+  CT100 --- Traefik & DMZ & Attacker
 ```

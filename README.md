@@ -61,9 +61,9 @@ Memastikan visibilitas layanan, cadangan data offsite, dan validasi ketahanan si
   - **Step 2.4 (`2026-12-03`):** Backup offsite terenkripsi & terdeduplikasi **Restic over SFTP** (`ansible/backup.yml` & role `restic_backup`) ke `PC-Ops:/backups/restic-repo`, alert `ResticBackupFailed`, & provisioned dashboard Grafana.
 - **Level 3 — Enterprise Security (`In Progress`):**
   - [x] **Step 3.1 (`2026-12-10`):** Integrasi Dedicated Security Host **`PC-Ubuntus` (`ubuntus`, `10.10.10.15`)** (Ubuntu 22.04 LTS di VMware, `4.7 GiB` RAM, `57 GB` disk LVM) ke NetBox SSOT (`12` host), Ansible hardening/UFW (`security-host.yml`), Promtail, dan Prometheus (`:9100`).
-  - [x] **Step 3.2 (`2026-12-10` s.d. `2026-12-11`):** Deploy **Wazuh SIEM `v4.14`** All-in-One (`wazuh-indexer`, `wazuh-manager`, `wazuh-dashboard`) di `ubuntus`, ekspos **`https://wazuh.lab.internal`** via Traefik Step-CA, aturan *least-privilege* `1514,1515/tcp` di `CT 100` untuk DMZ (`dmz-web-01`), & enrollment **4 Active Agents** (`pve-01`, `pve-02`, `traefik-01`, `dmz-web-01`).
-  - [ ] **Step 3.3:** Edge Protection (**WAF OWASP Top 10** + **CrowdSec Active IPS** + isolated `LXC attacker`) & Host/CI Security Auditing (`auditd`, `Lynis`, `Trivy`).
-  - [ ] **Step 3.4 *(Opsional)*:** Cross-Lab Hybrid Identity (`Active Directory DC01` → Keycloak) & Autonomous Remediation Webhook.
+  - [x] **Step 3.2 (`2026-12-10` s.d. `2026-12-11`):** Deploy **Wazuh SIEM `v4.14`** All-in-One (`wazuh-indexer`, `wazuh-manager`, `wazuh-dashboard`) di `ubuntus`, ekspos **`https://wazuh.lab.internal`** via Traefik Step-CA, aturan *least-privilege* `1514,1515/tcp` di `CT 100` untuk DMZ (`dmz-web-01`), & enrollment **Wazuh Agent** (`11` host/LXC termasuk `pve-01`, `pve-02`, `traefik-01`, `dmz-web-01`).
+  - [x] **Step 3.3 (`2026-12-11` s.d. `2026-12-15`):** Pasang **Suricata `7.0.10` IPS (`NFQUEUE`)** di `traefik-01` (`512 MB` RAM, `local.rules` `sid:1000001–1000007`), siapkan portal demo Python/SQLite di `dmz-web-01` + **`CT 303 (attacker)`** (`10.10.30.50`), uji serangan (`nmap`, SQLi/XSS/LFI/`sqlmap`, `hydra`, lateral check) ke **MITRE ATT&CK** Wazuh, & aktifkan alert real-time **`custom-telegram`** → Telegram **`ProxMon`**.
+  - [ ] **Step 3.4 *(Lanjutan)*:** Pelengkap OWASP (`A02`/`A10 SSRF`), **`auditd` + `Lynis` Hardening Audit**, **Trivy CI** scan, & *opsional* Cross-Lab Hybrid Identity (`Active Directory DC01` → Keycloak).
 
 ---
 
@@ -97,7 +97,7 @@ Menunjukkan tunnel **WireGuard** (`10.10.99.0/24`), koneksi antar-node (**Corosy
 | `MikroTik-Lab` | Hardware | `10.10.10.1` | RB941-2nD (RouterOS `6.49.18`), NAT, Isolasi Office LAN, `DSTNAT :51820` | — |
 | `pve-01` | Laptop 2 | `10.10.10.11` | Proxmox VE 9.2 (VMware `VMnet0`, `5120 MB` RAM, ZFS `zfs-data`), `:9100` | `https://pve.lab.internal` |
 | `pve-02` | Laptop 3 | `10.10.10.12` | Proxmox VE 9.2 (VMware `VMnet0`, `5120 MB` RAM, ZFS `zfs-data`), `:9100` | — |
-| `ubuntus` (`PC-Ubuntus`) | `PC-Ubuntus` | `10.10.10.15` | Ubuntu 22.04 LTS VM (VMware `VMnet0`, `4.7 GiB` RAM, `57 GB` disk): **Wazuh SIEM `v4.14`**, `:9100`, Promtail | `https://wazuh.lab.internal` |
+| `ubuntus` (`PC-Ubuntus`) | `PC-Ubuntus` | `10.10.10.15` | Ubuntu 22.04 LTS VM (VMware `VMnet0`, `4.7 GiB` RAM, `57 GB` disk): **Wazuh SIEM `v4.14`**, `:9100`, Promtail, `custom-telegram` | `https://wazuh.lab.internal` |
 | `PC-Ops` | OOB Host | `10.10.99.3` | Debian 12 VM (VMware 15 NAT): `corosync-qnetd` (`:5403`), Uptime Kuma (`:3001`), Offsite Backup | — |
 | `CT 100` (`wg-gateway`) | `pve-01` | `10.10.10.10` / `.20.1` / `.30.1` / `.99.1` | Privileged LXC (`128 MB`), WireGuard Server, `dnsmasq` DHCP, `iptables` Zero-Trust DMZ | — |
 | `CT 101` (`ha-test`) | HA Target | `10.10.20.x` | Workload uji **HA Failover**, ZFS Replication `*/5`, & uji Backup/Restore | — |
@@ -107,8 +107,9 @@ Menunjukkan tunnel **WireGuard** (`10.10.99.0/24`), koneksi antar-node (**Corosy
 | `CT 204` (`netbox-01`) | `pve-02` | `10.10.20.12` | **NetBox v4.7** (`2 vCPU`, `2048 MB` RAM, `1024 MB` Swap) — IPAM & DCIM (`:8000`) + Keycloak OIDC | `https://netbox.lab.internal` |
 | `CT 205` (`sso-01`) | `pve-01` | `10.10.20.13` | **Keycloak 26.0** (`768 MB` RAM, `:8080`) — SSO/OIDC untuk Proxmox, Grafana, NetBox & Traefik | `https://sso.lab.internal` |
 | `CT 206` (`mon-01`) | `pve-02` | `10.10.20.14` | **Monitoring & Logging Stack** (`1536 MB` RAM): Prometheus, Grafana (OIDC), Loki (`:3100`), PVE Exporter, Alertmanager | `https://grafana.lab.internal` |
-| `CT 301` (`dmz-web-01`) | `pve-01` | `10.10.30.20` | **Nginx DMZ Demo App** (`:80`), UFW hardening, `node_exporter` (`:9100`), Promtail | `https://app.lab.internal` |
-| `CT 302` (`traefik-01`) | `pve-01` | `10.10.30.10` | **Traefik v3.2.3** Reverse Proxy (`:80`/`:443`, JSON access log) + `oauth2-proxy` `ForwardAuth` | `https://traefik.lab.internal` |
+| `CT 301` (`dmz-web-01`) | `pve-01` | `10.10.30.20` | **Nginx + DMZ Demo App** (`256 MB` RAM, `:80` → `:5000`), UFW, `node_exporter`, Promtail, `wazuh-agent` | `https://app.lab.internal` |
+| `CT 302` (`traefik-01`) | `pve-01` | `10.10.30.10` | **Traefik v3.2.3** (`512 MB` RAM/Swap) + `oauth2-proxy` + **Suricata `7.0.10` IPS (`NFQUEUE`)** + `wazuh-agent` | `https://traefik.lab.internal` |
+| `CT 303` (`attacker`) | `pve-01` | `10.10.30.50` | LXC uji serangan terisolasi (`256 MB` RAM, Debian 12): `nmap`, `curl`, `hydra` | — |
 
 ---
 
@@ -169,9 +170,9 @@ proxmox-enterprise-homelab/
 │   ├── topology-physical.png        # Topologi 1: Jaringan fisik kantor, MikroTik & layer VMware (PNG/SVG)
 │   ├── topology-logical.png         # Topologi 2: Cluster, SDN VXLAN, LXC & WireGuard (PNG/SVG)
 │   ├── network-design.md            # Detail segmen VLAN/VXLAN, IPAM, port fisik & matriks firewall
-│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-17)
+│   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-18)
 │   ├── dr-runbook.md                # Prosedur pemulihan bencana & hasil uji RTO/RPO
-│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-12-11)
+│   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-12-15)
 │   └── screenshots/                 # 14 screenshot verifikasi Tahap 1 hingga Tahap 4
 ├── mikrotik/
 │   └── mikrotik-lab.rsc             # Export konfigurasi RouterOS MikroTik Lab (sanitized)
@@ -217,6 +218,6 @@ proxmox-enterprise-homelab/
 
 ## Dokumentasi Pendukung
 - [Network Design & IPAM](./docs/network-design.md) — Alokasi port fisik, matriks firewall, routing SDN, dan konfigurasi DNS internal.
-- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-17*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
+- [Architecture Decision Records (ADR)](./docs/architecture-decisions.md) — Catatan teknis (*ADR-01* s.d. *ADR-18*) berisi kendala lapangan, opsi yang ditolak, dan alasan keputusan desain.
 - [Disaster Recovery Runbook](./docs/dr-runbook.md) — Prosedur failover, restore `vzdump`/offsite, pemulihan `chrony`/ACME, dan hasil uji RTO/RPO.
 - [Daily Progress & Troubleshooting Log](./docs/progress/README.md) — Rekam jejak penyelesaian masalah harian selama proses build.
