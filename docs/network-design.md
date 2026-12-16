@@ -17,7 +17,7 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 | Port | Peran | Mode Bridge / VLAN | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `ether1` | WAN (Uplink Kantor) | Non-bridge (`dhcp-client`) | Terhubung ke Switch Aruba → MikroTik Utama; MAC `<MIKROTIK_ETHER1_MAC>` terdaftar static lease (`<OFFICE_WAN_IP>`). |
-| `ether2` | Akses Admin Lokal (Cadangan) | Access VLAN 10 (`pvid=10` Untagged) | Koneksi kabel langsung Laptop 1 (DHCP `10.10.10.51–10.10.10.100`). |
+| `ether2` | `PC-Ubuntus` / Akses Admin Lokal | Access VLAN 10 (`pvid=10` Untagged) | Koneksi kabel `PC-Ubuntus` (host DHCP `.10.94`, VM `ubuntus` `.10.15/24`) atau koneksi langsung Laptop 1 (DHCP `.51–.100`). |
 | `ether3` | Node `pve-01` (Laptop 2) | Hybrid (`pvid=10` Untagged; VLAN 20/30 Tagged) | Terhubung ke `VMnet0` Bridged LAN fisik Laptop 2 (`nic0` → `vmbr0`). |
 | `ether4` | Node `pve-02` (Laptop 3) | Hybrid (`pvid=10` Untagged; VLAN 20/30 Tagged) | Terhubung ke `VMnet0` Bridged LAN fisik Laptop 3 (`nic0` → `vmbr0`). |
 
@@ -96,7 +96,7 @@ Referensi segmen jaringan, alokasi port fisik, IPAM, routing Proxmox SDN VXLAN, 
 flowchart TB
   Office["Office LAN & Internet (<OFFICE_LAN_SUBNET>)"]
   Admin["Laptop 1 Admin Workstation (Terraform, Ansible, WSL2)"]
-  PCOps["PC-Ops Debian 12 VM (QDevice Vote #3, Uptime Kuma, Offsite Backup)"]
+  PCOps["PC-Ops Debian 12 VM (QDevice Vote #3, Uptime Kuma, Restic Offsite)"]
   MT["MikroTik hAP lite (WAN + NAT + Block Lab to Office)"]
 
   Office <-->|"WAN ether1 (Lab->Office DROP)"| MT
@@ -111,19 +111,19 @@ flowchart TB
       SSO["sso-01 Keycloak OIDC (10.10.20.13)"]
       CoreApp["core-app-01 (10.10.20.20)"]
       Traefik["traefik-01 + Suricata IPS (10.10.30.10)"]
-      DMZ["dmz-web-01 (10.10.30.20 - Blocked to MGMT)"]
+      DMZ["dmz-web-01 Nginx + DMZ Portal (10.10.30.20 - Blocked to MGMT)"]
       Attacker["CT 303 attacker (10.10.30.50)"]
     end
 
     subgraph PVE2["pve-02 (10.10.10.12)"]
       NetBox["netbox-01 IPAM/DCIM (10.10.20.12)"]
-      Mon["mon-01 Prometheus/Grafana/Alertmanager (10.10.20.14)"]
+      Mon["mon-01 Prometheus/Grafana/Loki/Alertmanager (10.10.20.14)"]
     end
   end
 
   MT -->|"VLAN 10 MGMT (ether3/4)"| PVE1
   MT -->|"VLAN 10 MGMT (ether3/4)"| PVE2
-  MT -->|"VLAN 10 MGMT (10.10.10.15)"| SIEM["ubuntus - Wazuh SIEM v4.14 (PC-Ubuntus)"]
+  MT -->|"VLAN 10 MGMT (ether2, 10.10.10.15)"| SIEM["ubuntus - Wazuh SIEM v4.14 (PC-Ubuntus)"]
   PVE1 <-->|"ZFS Replication & Corosync"| PVE2
   CT100 --- DNS & CA & SSO & CoreApp & NetBox & Mon
   CT100 --- Traefik & DMZ & Attacker

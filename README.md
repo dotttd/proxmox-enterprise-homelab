@@ -2,7 +2,7 @@
 
 [![Infrastructure CI & Security Gate](https://github.com/dotttd/proxmox-enterprise-homelab/actions/workflows/ci.yml/badge.svg)](https://github.com/dotttd/proxmox-enterprise-homelab/actions/workflows/ci.yml)
 
-Dokumentasi perancangan, otomasi, dan pengujian infrastruktur private cloud berbasis **Proxmox VE** yang dibangun menggunakan perangkat keras terbatas (3 laptop kantor, 1 MikroTik hAP lite, dan 1 workstation `PC-Ops`) dalam kondisi terisolasi penuh dari jaringan operasional kantor.
+Dokumentasi perancangan, otomasi, dan pengujian infrastruktur private cloud berbasis **Proxmox VE** yang dibangun menggunakan perangkat keras terbatas (3 laptop kantor, 1 MikroTik hAP lite, 1 workstation `PC-Ops`, dan 1 host dedicated `PC-Ubuntus` untuk SIEM) dalam kondisi terisolasi penuh dari jaringan operasional kantor.
 
 ---
 
@@ -14,7 +14,8 @@ Lab ini dibangun untuk mempraktikkan siklus lengkap pengelolaan infrastruktur se
 2. **High Availability & Quorum pada Resource Terbatas:** Membangun cluster 2-node Proxmox VE (`5120 MB` / `5 GB` RAM per node; sebelumnya `3584 MB` pada Fase 1–4, non-VT-x) yang tetap mencapai quorum 3 suara melalui QDevice eksternal (`PC-Ops`) dan mendukung replikasi ZFS terjadwal.
 3. **Provisioning & Hardening Otomatis (IaC):** Menghilangkan setup manual container lewat Terraform (`bpg/proxmox`) dan menyamakan baseline keamanan SSH, UFW, serta agent metrik lewat Ansible.
 4. **Layanan Inti Internal Terpusat:** Menyediakan DNS internal (`*.lab.internal`), sertifikat HTTPS otomatis dari CA internal, pencatatan IPAM/DCIM, serta login terpusat (OIDC SSO) untuk Proxmox.
-5. **Observability Dua Lapis & Pemulihan Bencana Terukur:** Memantau metrik internal sekaligus ketersediaan dari luar cluster, menerapkan backup 3-2-1 offsite, serta mengukur langsung angka **RTO**, **RPO**, dan isolasi DMZ lewat simulasi timeout.
+5. **Observability Dua Lapis & Pemulihan Bencana Terukur:** Memantau metrik internal (`Prometheus`/`Grafana`), log terpusat (`Loki`/`Promtail`), dan ketersediaan dari luar cluster (`Uptime Kuma`), menerapkan backup 3-2-1 terenkripsi (`Restic`), serta mengukur langsung angka **RTO**, **RPO**, dan isolasi DMZ lewat simulasi kegagalan.
+6. **Deteksi & Pencegahan Ancaman (SOC/IPS):** Memantau endpoint melalui **Wazuh SIEM `v4.14`**, mencegat payload serangan web di edge DMZ menggunakan **Suricata `7.0.10` IPS (`NFQUEUE`)**, memetakan uji serangan ke **MITRE ATT&CK**, dan mengirim notifikasi insiden real-time ke Bot Telegram **`ProxMon`**.
 
 ---
 
@@ -44,7 +45,7 @@ Membangun layanan infrastruktur internal pada zona `VNet 20 (CORE-INFRA)` dan `V
 
 ### Tahap 4 — Observability, Backup 3-2-1, & Chaos/DR Testing `[x]`
 Memastikan visibilitas layanan, cadangan data offsite, dan validasi ketahanan sistem:
-- **Step 4.1 — Internal White-Box Monitoring & Logging (`CT 206 mon-01`):** Stack [`compose/monitoring/docker-compose.yml`](./compose/monitoring/docker-compose.yml) di `pve-02` (`1536 MB` RAM) menjalankan **Prometheus** (11 target `node_exporter` termasuk `CT 100 wg-gateway` + `pve-exporter`), **Grafana** (`https://grafana.lab.internal`, dashboard `1860`, `10347`, & provisioned **Proxmox Restic Encrypted Offsite Backup**), **Alertmanager** (`InstanceDown`, `HighCpuUsage`, `HighMemoryUsage`, `HighDiskUsage`, `ResticBackupFailed`), dan **Grafana Loki** (`:3100`, TSDB v13, retensi `7 hari`) yang mengumpulkan log `systemd-journal`, **Traefik** JSON access log, dan **Nginx** dari seluruh 11 host via **Promtail** ([`ansible/logging.yml`](./ansible/logging.yml)).
+- **Step 4.1 — Internal White-Box Monitoring & Logging (`CT 206 mon-01`):** Stack [`compose/monitoring/docker-compose.yml`](./compose/monitoring/docker-compose.yml) di `pve-02` (`1536 MB` RAM) menjalankan **Prometheus** (12 target `node_exporter` termasuk `CT 100 wg-gateway` & `ubuntus` + `pve-exporter`), **Grafana** (`https://grafana.lab.internal`, dashboard `1860`, `10347`, & provisioned **Proxmox Restic Encrypted Offsite Backup**), **Alertmanager** (`InstanceDown`, `HighCpuUsage`, `HighMemoryUsage`, `HighDiskUsage`, `ResticBackupFailed`), dan **Grafana Loki** (`:3100`, TSDB v13, retensi `7 hari`) yang mengumpulkan log `systemd-journal`, **Traefik** JSON access log, dan **Nginx** dari seluruh 12 host via **Promtail** ([`ansible/logging.yml`](./ansible/logging.yml)).
 - **Step 4.2 — Out-of-Band Monitoring & Alerting (`PC-Ops`):** Menjalankan **Uptime Kuma** (`10.10.99.3:3001`) di luar cluster Proxmox agar tetap melapor saat seluruh cluster mati; baik Uptime Kuma maupun Alertmanager terhubung ke Bot Telegram **`ProxMon`**.
 - **Step 4.3 — Backup 3-2-1 (`vzdump` + Restic Encrypted Offsite):** Kombinasi ZFS live (`zfs-data`), snapshot backup lokal `vzdump` (`.tar.zst`, *Keep Last: 1*), dan backup **Restic** terenkripsi AES-256 + terdeduplikasi via SFTP/WireGuard dari kedua node (`pve-01` & `pve-02`) ke `PC-Ops:/backups/restic-repo` melalui `/usr/local/sbin/pve-restic-backup.sh` ([`ansible/backup.yml`](./ansible/backup.yml) & role `restic_backup`, dengan ekspor metrik `node_exporter` textfile ke Prometheus/Grafana).
 - **Step 4.4 — Chaos, DR, & Security Testing:**
@@ -53,6 +54,13 @@ Memastikan visibilitas layanan, cadangan data offsite, dan validasi ketahanan si
   - **HA Failover:** Mematikan paksa `pve-02` saat `CT 101` aktif; `pve-01` otomatis menyalakan `CT 101` dalam **~2 menit (RTO ~120 detik)** dengan **RPO 5 menit** (ZFS Replication).
 
 ### Roadmap Upgrade Lanjutan (`Level 1`–`Level 3`)
+
+Setelah fondasi **Tahap 1–4** selesai dibangun dan teruji, project dilanjutkan melalui **3 level upgrade bertahap** berdasarkan peningkatan cakupan fungsi dan kapasitas perangkat keras:
+- **Level 1 — IaC Hygiene & CI/CD Gate *(Tanpa Tambahan Resource)*:** Menutup celah otomasi Day-0/Day-2, menambah validasi GitHub Actions CI + Gitleaks, dan melengkapi cakupan target monitoring/backup.
+- **Level 2 — Enterprise Platform & Observability *(Upgrade RAM Node ke `5 GB`)*:** Menambah agregasi log terpusat (Loki/Promtail), SSO menyeluruh (`oauth2-proxy` + SSH CA), NetBox sebagai Dynamic Inventory SSOT, dan backup terenkripsi (Restic).
+- **Level 3 — Enterprise Security & SOC *(Tambah Host Khusus `PC-Ubuntus`)*:** Memisahkan beban keamanan ke host khusus untuk Wazuh SIEM, Suricata IPS (`NFQUEUE`), simulasi serangan terisolasi (`CT 303`), pemetaan MITRE ATT&CK, dan alerting insiden ke Telegram.
+
+**Status Implementasi per Level:**
 - **Level 1 — CI/CD, IaC Hygiene, & Coverage `[x]` (Selesai `2026-11-30`):** GitHub Actions CI & Gitleaks (`.github/workflows/ci.yml`), pemisahan Ansible Day-0 (`bootstrap.yml`) vs Day-2 (`site.yml`), penambahan `CT 100` ke Prometheus (`14/14` targets `up`), perluasan alert CPU/Disk, & upgrade RAM `pve-01`/`pve-02` ke `5120 MB`.
 - **Level 2 — Enterprise Platform, Observability Penuh, & Encrypted Backup `[x]` (Selesai `2026-12-03`):**
   - **Step 2.1 (`2026-12-01`):** Centralized Logging **Grafana Loki `3.3.2`** (`mon-01` `1536 MB`) + **Promtail** di 11 host (`systemd-journal`, **Traefik** JSON log, & **Nginx** DMZ `https://app.lab.internal`), termasuk workaround TLS 1.3 OpenSSL Debian 13.
@@ -70,12 +78,12 @@ Memastikan visibilitas layanan, cadangan data offsite, dan validasi ketahanan si
 ## Arsitektur & Topologi
 
 ### Topologi 1 — Physical, Office LAN & Virtualization Stack
-Menunjukkan koneksi fisik jaringan kantor (`<OFFICE_LAN_SUBNET>`), firewall isolasi di **MikroTik-Lab**, serta lapisan virtualisasi pada **Laptop 1**, **Laptop 2 (`pve-01`)**, **Laptop 3 (`pve-02`)**, dan **PC-Ops**.
+Menunjukkan koneksi fisik jaringan kantor (`<OFFICE_LAN_SUBNET>`), firewall isolasi di **MikroTik-Lab**, serta lapisan virtualisasi pada **Laptop 1**, **Laptop 2 (`pve-01`)**, **Laptop 3 (`pve-02`)**, **PC-Ops**, dan **PC-Ubuntus (`ubuntus`)**.
 
 ![Topology 1 - Physical, Office LAN & Virtualization](./docs/topology-physical.png)
 
-### Topologi 2 — Logical Lab Architecture (Nodes, SDN, LXC & WireGuard)
-Menunjukkan tunnel **WireGuard** (`10.10.99.0/24`), koneksi antar-node (**Corosync**, **ZFS Replication**, **VXLAN**), segmentasi **Core Infra** & **DMZ**, seluruh container LXC, dan jalur isolasi **Zero-Trust**.
+### Topologi 2 — Logical Lab Architecture (Nodes, SDN, LXC, WireGuard & Security)
+Menunjukkan tunnel **WireGuard** (`10.10.99.0/24`), koneksi antar-node (**Corosync**, **ZFS Replication**, **VXLAN**), segmentasi **Core Infra** & **DMZ**, seluruh container LXC (termasuk `CT 303 attacker`), **Grafana Loki**, **Restic Offsite**, **Suricata IPS**, **Wazuh SIEM (`ubuntus`)**, dan jalur isolasi **Zero-Trust**.
 
 ![Topology 2 - Logical Lab Architecture](./docs/topology-logical.png)
 
@@ -113,22 +121,24 @@ Menunjukkan tunnel **WireGuard** (`10.10.99.0/24`), koneksi antar-node (**Corosy
 
 ---
 
-## Hasil Uji Disaster Recovery & Keamanan
+## Hasil Uji Disaster Recovery, Platform, & Keamanan
 
 Detail prosedur pemulihan tersedia di [`docs/dr-runbook.md`](./docs/dr-runbook.md):
 
 | Skenario Pengujian | Metode Simulasi | Hasil Terukur / Verifikasi | Status |
 | :--- | :--- | :--- | :---: |
 | **HA Cluster Failover** | `pve-02` dimatikan paksa saat `CT 101` aktif; `PC-Ops` menjaga quorum (`2/3`) | `pve-01` otomatis menyalakan `CT 101` dari replikasi ZFS (`RTO ~2 menit / ~120 detik`, `RPO 5 menit`) | **PASS** |
-| **3-2-1 Offsite Backup & Restore** | Snapshot `vzdump` disinkronkan ke `PC-Ops`, lalu simulasi hapus & restore `CT 101` | Container pulih penuh ke `zfs-data` dan menyala normal (`Offsite RPO 24 jam`) | **PASS** |
-| **Zero-Trust DMZ Isolation** | Uji koneksi langsung dari `dmz-web-01` (`10.10.30.20`) ke LAN kantor dan `10.10.10.11:8006` | LAN kantor terblokir MikroTik (`100% packet loss`), MGMT Proxmox terblokir `CT 100` (`Connection timed out`), `traefik-01` tetap normal | **PASS** |
+| **3-2-1 Backup & Restic Encrypted Offsite** | Simulasi hapus & restore penuh `CT 101` ke `zfs-data` + backup Restic AES-256 via SFTP dari `pve-01` & `pve-02` | `CT 101` pulih normal (`Offsite RPO 24 jam`); repo Restic `5.7 GB` terenkripsi di `PC-Ops:/backups/restic-repo` + metrik aktif di Grafana | **PASS** |
+| **Zero-Trust DMZ & Least-Privilege SIEM** | Uji koneksi dari `dmz-web-01` (`10.10.30.20`) ke LAN kantor, `10.10.10.11:8006`, & `10.10.10.15` (`443`, `1514`, `1515`) | LAN kantor `100% packet loss` (MikroTik); `:8006` & `:443` `DROP` (`CT 100`); hanya `:1514` & `:1515` (Wazuh Agent) serta `traefik-01` yang diizinkan | **PASS** |
+| **CI/CD Gate, Loki Logging & End-to-End SSO** | Push ke `master`, query LogQL di Grafana Explore, login OIDC di 4 layanan, & login SSH dengan sertifikat Step-CA (`12h`) | GitHub Actions hijau (`Terraform`, `TFLint`, `Ansible-Lint`, `YAML/Promtool`, `Gitleaks`); log 12 host masuk Loki; SSO + SSH CA aktif | **PASS** |
+| **Edge IPS, MITRE ATT&CK & SOC Alerting** | 4 skenario serangan (`nmap`, SQLi/XSS/LFI/`sqlmap`, `hydra`, lateral check) dari `CT 303` (`10.10.30.50`) ke `https://app.lab.internal` | Request normal `200 OK`; payload web dicegat **Suricata `7.0.10` `NFQUEUE`**; terpetakan di **Wazuh MITRE ATT&CK** (`11` agents) & alert masuk Telegram `ProxMon` | **PASS** |
 
 ---
 
 ## Bukti Implementasi (`docs/screenshots/`)
 
 <details>
-<summary>Klik untuk melihat daftar 14 screenshot verifikasi dari Tahap 1 hingga Tahap 4</summary>
+<summary>Klik untuk melihat daftar 27 screenshot verifikasi (Tahap 1–4 & Upgrade Level 1–3)</summary>
 
 - **Tahap 1 (Edge & Cluster):**
   - [MikroTik VLAN, Routing & Firewall Isolation](./docs/screenshots/01-fase1-mikrotik-vlan-firewall.png)
@@ -148,6 +158,22 @@ Detail prosedur pemulihan tersedia di [`docs/dr-runbook.md`](./docs/dr-runbook.m
   - [Grafana Proxmox Cluster & Nodes Dashboard](./docs/screenshots/06c-fase4-grafana-dashboard.png)
   - [Offsite Backup `rsync` Verification di PC-Ops](./docs/screenshots/07-fase4-offsite-backup-pc-ops.png)
   - [Zero-Trust DMZ Isolation Test Output](./docs/screenshots/08-fase4-zerotrust-dmz-test.png)
+- **Upgrade Level 1 (CI/CD & Security Gate):**
+  - [GitHub Actions CI & Security Gate Runs](./docs/screenshots/09-level1-github-actions-ci.png)
+- **Upgrade Level 2 (Loki, End-to-End SSO, NetBox SSOT, & Restic Offsite):**
+  - [Grafana Loki Centralized Logs Explore](./docs/screenshots/10-level2-grafana-loki-logs.png)
+  - [Keycloak ForwardAuth Login untuk Traefik](./docs/screenshots/11a-level2-sso-traefik-forwardauth.png)
+  - [Traefik v3.2.3 Dashboard Pasca-Autentikasi SSO](./docs/screenshots/11b-level2-traefik-dashboard-sso.png)
+  - [NetBox SSOT Devices (`pve-01`, `pve-02`, `ubuntus`)](./docs/screenshots/12a-level2-netbox-devices.png)
+  - [NetBox SSOT Virtual Machines (9 LXC)](./docs/screenshots/12b-level2-netbox-virtual-machines.png)
+  - [Grafana Dashboard Proxmox Restic Encrypted Offsite Backup](./docs/screenshots/13a-level2-restic-backup-grafana.png)
+  - [Restic Encrypted Offsite Snapshots (`pve-01` & `pve-02`)](./docs/screenshots/13b-level2-restic-snapshots-cli.png)
+- **Upgrade Level 3 (Wazuh SIEM, Suricata IPS, MITRE ATT&CK, & Alerting):**
+  - [Wazuh SIEM v4.14 Endpoints (11 Active Agents)](./docs/screenshots/14-level3-wazuh-endpoints-11-agents.png)
+  - [DMZ Demo Portal HTTPS Valid (`https://app.lab.internal`)](./docs/screenshots/15a-level3-dmz-portal-https.png)
+  - [Suricata IPS (`NFQUEUE`) Block Log & Uji Payload dari `CT 303`](./docs/screenshots/15b-level3-suricata-ips-block.png)
+  - [Wazuh MITRE ATT&CK Attack Mapping Dashboard](./docs/screenshots/16-level3-wazuh-mitre-attack.png)
+  - [Real-Time Wazuh Security Alert di Telegram `ProxMon`](./docs/screenshots/17-level3-telegram-wazuh-alert.jpeg)
 
 </details>
 
@@ -173,7 +199,7 @@ proxmox-enterprise-homelab/
 │   ├── architecture-decisions.md    # Architecture Decision Records (ADR-01 s.d. ADR-18)
 │   ├── dr-runbook.md                # Prosedur pemulihan bencana & hasil uji RTO/RPO
 │   ├── progress/                    # Log progres & troubleshooting harian (2026-11-13 s.d. 2026-12-15)
-│   └── screenshots/                 # 14 screenshot verifikasi Tahap 1 hingga Tahap 4
+│   └── screenshots/                 # 27 screenshot verifikasi Tahap 1–4 & Upgrade Level 1–3
 ├── mikrotik/
 │   └── mikrotik-lab.rsc             # Export konfigurasi RouterOS MikroTik Lab (sanitized)
 ├── terraform/
@@ -201,6 +227,10 @@ proxmox-enterprise-homelab/
 │   ├── infra-coverage.yml           # Coverage `node_exporter` `CT 100` & legacy `rsync` `pve-01`/`pve-02`
 │   ├── inventory.ini                # Inventory LXC Day-2 (ter-generate otomatis oleh Terraform)
 │   └── inventory-infra.ini.example  # Template inventory node Proxmox, gateway (`CT 100`), & `security_nodes`
+├── apps/
+│   └── dmz-portal/
+│       ├── app.py                   # Demo portal DMZ ringan (Python 3 + SQLite in-memory, target uji IPS/OWASP)
+│       └── notes/                   # Dokumen internal contoh untuk pengujian akses & LFI
 ├── compose/
 │   └── monitoring/
 │       ├── docker-compose.yml       # Stack Prometheus, Alertmanager, PVE Exporter, Grafana & Loki
@@ -213,6 +243,42 @@ proxmox-enterprise-homelab/
 │       └── pve.yml.example          # Template credential API Proxmox untuk PVE Exporter
 └── packer/                          # Referensi direktori opsional untuk host dengan VT-x aktif
 ```
+
+---
+
+## Panduan Replikasi & Keamanan Repository
+
+Seluruh file rahasia dan state lokal (`.env`, `*.tfvars`, `*.tfstate`, `alertmanager.yml`, `pve.yml`, `ansible/inventory-infra.ini`, `ansible/group_vars/all/vault.yml`, private SSH key, dan sertifikat) dikecualikan melalui [`.gitignore`](./.gitignore) dan digantikan template `*.example`.
+
+1. **Jaringan Edge:** Sesuaikan aturan firewall, static route, dan VLAN pada [`mikrotik/mikrotik-lab.rsc`](./mikrotik/mikrotik-lab.rsc) dengan subnet WAN lokal.
+2. **Provisioning Container (`Terraform`):**
+   ```bash
+   cd terraform
+   cp terraform.tfvars.example terraform.tfvars   # Isi endpoint API, token Proxmox & path SSH key
+   terraform init && terraform plan && terraform apply
+   ```
+3. **Bootstrap Day-0 & Konfigurasi Day-2 (`Ansible`):**
+   ```bash
+   cd ../ansible
+   export ANSIBLE_CONFIG="$PWD/ansible.cfg"
+   ansible-playbook -i inventory.ini bootstrap.yml
+   ansible-playbook -i inventory.ini site.yml
+   # Atau memakai NetBox Dynamic Inventory + Vault:
+   # ansible-playbook -i netbox_inventory.yml site.yml -e target_hosts=tags_lxc-managed --ask-vault-pass
+   ```
+4. **Backup Offsite Terenkripsi (`Restic`) & Host Security (`ubuntus`):**
+   ```bash
+   cp inventory-infra.ini.example inventory-infra.ini
+   cp group_vars/all/vault.yml.example group_vars/all/vault.yml && ansible-vault encrypt group_vars/all/vault.yml
+   ansible-playbook -i inventory-infra.ini backup.yml --ask-vault-pass
+   ansible-playbook -i inventory-infra.ini security-host.yml
+   ```
+5. **Stack Monitoring & Logging (`CT 206`):**
+   ```bash
+   cd ../compose/monitoring
+   cp .env.example .env && cp pve.yml.example pve.yml && cp alertmanager.yml.example alertmanager.yml
+   docker compose up -d
+   ```
 
 ---
 

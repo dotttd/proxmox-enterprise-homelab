@@ -2,13 +2,15 @@
 
 Prosedur pemulihan layanan, hasil uji RTO/RPO, dan pengecekan keamanan untuk cluster Proxmox VE lab.
 
-## 1. Hasil Uji Terukur (2026-11-24)
+## 1. Hasil Uji Terukur (2026-11-24 s.d. 2026-12-15)
 
 | Skenario | Kondisi Uji | Hasil Terukur |
 | :--- | :--- | :--- |
 | **HA Failover** | `pve-02` dimatikan paksa saat `CT 101` aktif; `PC-Ops` menjaga quorum (`2/3`) | `CT 101` otomatis menyala di `pve-01` (**RTO ~2 menit / ~120 detik**, **RPO 5 menit** sesuai jadwal ZFS Replication `*/5`) |
-| **Backup & Restore** | `CT 101` dihentikan, dihapus, lalu di-restore dari arsip `.tar.zst` (`vzdump`) ke `zfs-data` | Container pulih dan menyala normal (**RPO 24 jam** untuk backup harian & `rsync` offsite jam `15:00` WIB ke `PC-Ops`) |
-| **Zero-Trust DMZ** | Uji koneksi dari `dmz-web-01` (`10.10.30.20`) ke `<OFFICE_GW>` dan `10.10.10.11:8006` | LAN kantor: `100% packet loss` (diblokir MikroTik); MGMT Proxmox: `Connection timed out` (diblokir `iptables` `CT 100`) |
+| **Backup & Restore (`vzdump`)** | `CT 101` dihentikan, dihapus, lalu di-restore dari arsip `.tar.zst` (`vzdump`) ke `zfs-data` | Container pulih dan menyala normal (**RPO 24 jam** untuk backup harian ke `PC-Ops`) |
+| **Encrypted Offsite Backup (`Restic`)** | Backup terenkripsi AES-256 + deduplikasi dari `pve-01` & `pve-02` (`/etc/pve`, `/etc/network`, `/etc/ssh`, `/var/lib/vz/dump`) ke `PC-Ops:/backups/restic-repo` (`2026-12-03`) | Repo terenkripsi `5.7 GB` tersimpan di `PC-Ops`, snapshot kedua node tercatat di `pve-restic snapshots`, metrik & alert aktif di Grafana/Prometheus |
+| **Zero-Trust DMZ & Least-Privilege SIEM** | Uji koneksi dari `dmz-web-01` (`10.10.30.20`) ke `<OFFICE_GW>`, `10.10.10.11:8006`, serta `10.10.10.15` (`443`, `1514`, `1515`) | LAN kantor: `100% packet loss` (MikroTik); `:8006` & `:443` `DROP` (`CT 100`); hanya `10.10.10.15:1514,1515` (Wazuh Agent) dan `traefik-01` yang diizinkan |
+| **Edge IPS & SOC Alerting (`Suricata + Wazuh`)** | 4 skenario serangan (`nmap`, SQLi/XSS/LFI/`sqlmap`, `hydra`, lateral check) dari `CT 303` (`10.10.30.50`) ke `https://app.lab.internal` (`2026-12-14`–`2026-12-15`) | Request normal `200 OK`; payload serangan web diblokir **Suricata `7.0.10` `NFQUEUE`**; terpetakan di **Wazuh MITRE ATT&CK** (`11` active agents) & alert `custom-telegram` masuk real-time ke Bot `ProxMon` |
 
 ---
 
@@ -66,14 +68,16 @@ Jika VM Proxmox baru dinyalakan kembali dan jam sistem tertinggal (menyebabkan e
 
 ---
 
-## 5. Verifikasi Ulang Isolasi Zero-Trust DMZ
+## 5. Verifikasi Ulang Isolasi Zero-Trust DMZ & Least-Privilege SIEM
 
-Dari `dmz-web-01` (`10.10.30.20`), pastikan kedua pengujian ini gagal terhubung:
+Dari `dmz-web-01` (`10.10.30.20`), pastikan akses ke LAN kantor, Proxmox MGMT, dan Wazuh Dashboard gagal terhubung, sementara port Wazuh Agent (`1514`/`1515`) tetap terbuka:
 ```bash
 sudo ping -c 2 <OFFICE_GW>
 curl -Ik --connect-timeout 3 https://10.10.10.11:8006
+curl -Ik --connect-timeout 3 https://10.10.10.15:443
+nc -zv -w 3 10.10.10.15 1514 1515
 ```
-Pastikan rule di `CT 100` (`/etc/wireguard/wg0.conf` `PostUp`) tetap aktif dengan pengecualian `traefik-01` (`10.10.30.10`):
+Pastikan urutan rule di `CT 100` (`/etc/wireguard/wg0.conf` `PostUp`) menempatkan `ACCEPT` `10.10.30.20 → 10.10.10.15` (`1514,1515/tcp`) di atas rule `DROP` (dengan pengecualian `traefik-01` `10.10.30.10`):
 ```bash
-iptables -L FORWARD -v -n | grep 10.10.10.0/24
+iptables -L FORWARD -v -n | grep -E "10.10.10.0/24|10.10.10.15"
 ```

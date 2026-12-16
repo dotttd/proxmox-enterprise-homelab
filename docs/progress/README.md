@@ -2,14 +2,14 @@
 
 Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil verifikasi lab Proxmox VE dari hari pertama hingga selesai.
 
-## Ringkasan Status Project (per 2026-12-15 16:14 WIB)
+## Ringkasan Status Project (per 2026-12-16 10:09 WIB)
 
 - **Fase 0 — Selesai:** Admin Workstation WSL2 Ubuntu, `Ansible 2.20.1`, `Packer v1.16.2`, `Terraform v1.17.2`, dan struktur repo.
 - **Fase 1 — Selesai:** MikroTik Lab (`RB941-2nD`, RouterOS `6.49.18`) terisolasi (`PRIVATE_OFFICE` + NAT `masquerade`), Cluster `pve-01` & `pve-02` (`5120 MB` / `5 GB` RAM per node; `3584 MB` pada build awal) + ZFS `zfs-data` + `PC-Ops` QDevice (`Total votes: 3`), WireGuard di `CT 100`, dan Proxmox SDN VXLAN (`labzone`, `vnet20`, `vnet30`).
 - **Fase 2 — Selesai:** Provisioning LXC via `terraform/` dan hardening OS via `ansible/` (pemisahan Day-0 `bootstrap.yml` vs Day-2 `site.yml`).
 - **Fase 3 — Selesai:** **Technitium DNS** (`10.10.20.10`), **Step-CA PKI/ACME** (`10.10.20.11`), **Traefik v3.2.3** (`10.10.30.10`), **NetBox v4.7** (`10.10.20.12`, 4 prefix IPAM + 11 host SSOT, `restart: unless-stopped`), dan **Keycloak 26.0 SSO/OIDC** (`10.10.20.13`, `dodi@keycloak` Administrator Proxmox).
 - **Fase 4 — Selesai:**
-  - [x] **Step 4.1:** Monitoring di `mon-01` (`10.10.20.14`): Prometheus (11 target `node_exporter` termasuk `CT 100`), Grafana (`1860` & `10347`), Alertmanager (Node Down, CPU, RAM, Disk, Restic), PVE Exporter.
+  - [x] **Step 4.1:** Monitoring di `mon-01` (`10.10.20.14`): Prometheus (12 target `node_exporter` termasuk `CT 100` & `ubuntus`), Grafana (`1860`, `10347`, & Restic), Loki (`:3100`, 12 host Promtail), Alertmanager (Node Down, CPU, RAM, Disk, Restic), PVE Exporter.
   - [x] **Step 4.2:** **Uptime Kuma** (`PC-Ops` `:3001`) + Bot Telegram **`ProxMon`**.
   - [x] **Step 4.3:** Backup lokal `vzdump` (`Keep Last: 1`) + offsite `rsync` per-node ke `PC-Ops` (kini ditingkatkan ke repo terenkripsi **Restic** di Step 2.4).
   - [x] **Step 4.4:** Uji **Zero-Trust** (`<OFFICE_GW>` & `10.10.10.11:8006` diblokir dari `dmz-web-01`, dengan pengecualian `traefik-01`), **DR Restore `CT 101`**, dan **HA Failover** (`pve-02` mati → `CT 101` menyala di `pve-01`, **RTO ~2 menit**, **RPO 5 menit ZFS**). Detail di [dr-runbook.md](../dr-runbook.md).
@@ -48,4 +48,4 @@ Catatan kronologis pengerjaan, revisi arsitektur, troubleshooting, dan hasil ver
 | **2026-12-10** | Level 3 Step 3.1 & 3.2A | Integrasi dedicated host **`PC-Ubuntus` (`ubuntus`, `10.10.10.15`)**: expand LVM `57 GB`, NetBox (`12` host), `security-host.yml`, fix guard `promtail`, Prometheus `:9100`, & instalasi **Wazuh SIEM `v4.14`** All-in-One. | [2026-12-10.md](./2026-12-10.md) |
 | **2026-12-11** | Level 3 Step 3.2B–3.3C | Fix Netplan `ens33`, **`https://wazuh.lab.internal`**, rule `1514,1515/tcp` `CT 100`, rollout Wazuh Agent (`11` host/LXC), buat **`CT 303 (attacker)`**, & pasang **Suricata `7.0.10` IPS (`NFQUEUE`)** di `traefik-01` (`512 MB` RAM). | [2026-12-11.md](./2026-12-11.md) |
 | **2026-12-14** | Level 3 Step 3.3D | Fix permanen Netplan `99-static.yaml` & `99-disable-network-config.cfg` di `ubuntus`; pasang demo portal `dmz-demo` (`dmz-web-01`); uji 4 skenario serangan dari `CT 303` terpetakan di **Wazuh MITRE ATT&CK**. | [2026-12-14.md](./2026-12-14.md) |
-| **2026-12-15** | Level 3 Step 3.3E | Integrasi Wazuh `custom-telegram` (`level >= 6`) → Bot **`ProxMon`** (teruji payload SQLi), evaluasi cakupan OWASP Top 10, & sinkronisasi dokumentasi. | [2026-12-15.md](./2026-12-15.md) |
+| **2026-12-15** | Level 3 Step 3.3E | Integrasi Wazuh `custom-telegram` (`level >= 6`) → Bot **`ProxMon`** (teruji payload SQLi), fix tag XML `</hook_url>` `ossec.conf` & verifikasi pemulihan API `wazuh-manager` (`:55000`), evaluasi cakupan OWASP Top 10, & sinkronisasi dokumentasi. | [2026-12-15.md](./2026-12-15.md) |
