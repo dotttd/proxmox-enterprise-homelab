@@ -57,23 +57,23 @@ Memastikan kondisi layanan selalu terpantau, data cadangan aman di luar cluster,
 
 ### Roadmap Upgrade Lanjutan (`Level 1`–`Level 3`)
 
-Setelah fondasi **Tahap 1–4** selesai dibangun dan teruji, project dilanjutkan melalui **3 level upgrade bertahap** berdasarkan peningkatan cakupan fungsi dan kapasitas perangkat keras:
-- **Level 1 — IaC Hygiene & CI/CD Gate *(Tanpa Tambahan Resource)*:** Menutup celah otomasi Day-0/Day-2, menambah validasi GitHub Actions CI + Gitleaks, dan melengkapi cakupan target monitoring/backup.
-- **Level 2 — Enterprise Platform & Observability *(Upgrade RAM Node ke `5 GB`)*:** Menambah agregasi log terpusat (Loki/Promtail), SSO menyeluruh (`oauth2-proxy` + SSH CA), NetBox sebagai Dynamic Inventory SSOT, dan backup terenkripsi (Restic).
-- **Level 3 — Enterprise Security & SOC *(Tambah Host Khusus `PC-Ubuntus`)*:** Memisahkan beban keamanan ke host khusus untuk Wazuh SIEM, Suricata IPS (`NFQUEUE`), simulasi serangan terisolasi (`CT 303`), pemetaan MITRE ATT&CK, dan alerting insiden ke Telegram.
+Setelah infrastruktur utama di **Tahap 1–4** berjalan dan teruji, lab dikembangkan lebih lanjut melalui **3 level peningkatan** sesuai cakupan layanan dan penambahan kapasitas perangkat keras:
 
-**Status Implementasi per Level:**
-- **Level 1 — CI/CD, IaC Hygiene, & Coverage `[x]` (Selesai `2026-11-30`):** GitHub Actions CI & Gitleaks (`.github/workflows/ci.yml`), pemisahan Ansible Day-0 (`bootstrap.yml`) vs Day-2 (`site.yml`), penambahan `CT 100` ke Prometheus (`14/14` targets `up`), perluasan alert CPU/Disk, & upgrade RAM `pve-01`/`pve-02` ke `5120 MB`.
-- **Level 2 — Enterprise Platform, Observability Penuh, & Encrypted Backup `[x]` (Selesai `2026-12-03`):**
-  - **Step 2.1 (`2026-12-01`):** Centralized Logging **Grafana Loki `3.3.2`** (`mon-01` `1536 MB`) + **Promtail** di 11 host (`systemd-journal`, **Traefik** JSON log, & **Nginx** DMZ `https://app.lab.internal`), termasuk workaround TLS 1.3 OpenSSL Debian 13.
-  - **Step 2.2 (`2026-12-02`):** End-to-End **Keycloak SSO** (Grafana, NetBox, & Traefik Dashboard `oauth2-proxy` `ForwardAuth`) + **Step-CA SSH User Certificates** (`ansible/ssh-ca.yml`).
-  - **Step 2.3 (`2026-12-02`):** **NetBox v4.7 SSOT** (`seed_netbox.py`, 11 host) + **Dynamic Inventory** (`netbox_inventory.yml`), modularisasi 3 role Ansible, & template **Ansible Vault**.
-  - **Step 2.4 (`2026-12-03`):** Backup offsite terenkripsi & terdeduplikasi **Restic over SFTP** (`ansible/backup.yml` & role `restic_backup`) ke `PC-Ops:/backups/restic-repo`, alert `ResticBackupFailed`, & provisioned dashboard Grafana.
-- **Level 3 — Enterprise Security (`In Progress`):**
-  - [x] **Step 3.1 (`2026-12-10`):** Integrasi Dedicated Security Host **`PC-Ubuntus` (`ubuntus`, `10.10.10.15`)** (Ubuntu 22.04 LTS di VMware, `4.7 GiB` RAM, `57 GB` disk LVM) ke NetBox SSOT (`12` host), Ansible hardening/UFW (`security-host.yml`), Promtail, dan Prometheus (`:9100`).
-  - [x] **Step 3.2 (`2026-12-10` s.d. `2026-12-11`):** Deploy **Wazuh SIEM `v4.14`** All-in-One (`wazuh-indexer`, `wazuh-manager`, `wazuh-dashboard`) di `ubuntus`, ekspos **`https://wazuh.lab.internal`** via Traefik Step-CA, aturan *least-privilege* `1514,1515/tcp` di `CT 100` untuk DMZ (`dmz-web-01`), & enrollment **Wazuh Agent** (`11` host/LXC termasuk `pve-01`, `pve-02`, `traefik-01`, `dmz-web-01`).
-  - [x] **Step 3.3 (`2026-12-11` s.d. `2026-12-15`):** Pasang **Suricata `7.0.10` IPS (`NFQUEUE`)** di `traefik-01` (`512 MB` RAM, `local.rules` `sid:1000001–1000007`), siapkan portal demo Python/SQLite di `dmz-web-01` + **`CT 303 (attacker)`** (`10.10.30.50`), uji serangan (`nmap`, SQLi/XSS/LFI/`sqlmap`, `hydra`, lateral check) ke **MITRE ATT&CK** Wazuh, & aktifkan alert real-time **`custom-telegram`** → Telegram **`ProxMon`**.
-  - [ ] **Step 3.4 *(Lanjutan)*:** Pelengkap OWASP (`A02`/`A10 SSRF`), **`auditd` + `Lynis` Hardening Audit**, **Trivy CI** scan, & *opsional* Cross-Lab Hybrid Identity (`Active Directory DC01` → Keycloak).
+- **Level 1 — Otomasi Setup Awal/Rutin & Validasi CI/CD *(Tanpa Tambahan Hardware)* `[x]`**
+  - Memisahkan proses Ansible menjadi **setup awal container baru** ([`bootstrap.yml`](./ansible/bootstrap.yml) via `root`) dan **konfigurasi rutin** ([`site.yml`](./ansible/site.yml) via `sysadmin`) agar tetap aman dijalankan berulang setelah login `root` dimatikan.
+  - Menambahkan validasi kode otomatis di GitHub Actions ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) dan pemindaian kebocoran secret (`Gitleaks`), memantau `CT 100` di Prometheus, menambah alert CPU/disk, serta menaikkan RAM `pve-01` dan `pve-02` ke `5120 MB`.
+
+- **Level 2 — Pengelolaan Terpusat & Backup Terenkripsi *(Upgrade RAM Node ke `5 GB`)* `[x]`**
+  - **Step 2.1 — Log Terpusat (`Loki` & `Promtail`):** Mengumpulkan log sistem (`systemd-journal`), Traefik, dan Nginx dari 11 host ke **Grafana Loki `3.3.2`** di `mon-01` (`1536 MB` RAM) agar mudah ditelusuri di Grafana, termasuk penyesuaian kurva TLS 1.3 OpenSSL di Debian 13.
+  - **Step 2.2 — SSO Menyeluruh & Sertifikat SSH:** Menghubungkan **Grafana**, **NetBox**, dan **Traefik Dashboard** (`oauth2-proxy`) ke login terpusat **Keycloak**, serta menambah login SSH memakai sertifikat berumur `12 jam` dari **Step-CA** ([`ansible/ssh-ca.yml`](./ansible/ssh-ca.yml)).
+  - **Step 2.3 — Inventaris Dinamis NetBox & Ansible Vault:** Mendaftarkan semua host ke **NetBox** ([`seed_netbox.py`](./ansible/scripts/seed_netbox.py)) agar Ansible bisa menarik target langsung lewat [`netbox_inventory.yml`](./ansible/netbox_inventory.yml), membagi task menjadi modul role, dan mengenkripsi password/token dengan **Ansible Vault**.
+  - **Step 2.4 — Backup Offsite Terenkripsi (`Restic`):** Mengganti `rsync` biasa dengan **Restic** terenkripsi AES-256 via SFTP ke `PC-Ops:/backups/restic-repo` ([`ansible/backup.yml`](./ansible/backup.yml)), lengkap dengan alert dan grafik status backup di Grafana.
+
+- **Level 3 — Keamanan Jaringan, SIEM, & Simulasi Serangan *(Tambah Host Khusus `PC-Ubuntus`)* `[ ]`**
+  - [x] **Step 3.1 — Host Keamanan Khusus (`ubuntus`):** Menambahkan PC fisik **`PC-Ubuntus`** yang menjalankan VM Ubuntu 22.04 (`10.10.10.15`, `4.7 GiB` RAM, `57 GB` disk), lalu mendaftarkannya ke NetBox (host ke-12), hardening UFW ([`security-host.yml`](./ansible/security-host.yml)), Promtail, dan Prometheus.
+  - [x] **Step 3.2 — SIEM Wazuh & Firewall Terbatas:** Memasang **Wazuh SIEM `v4.14`** di `ubuntus` (`https://wazuh.lab.internal`), membuka port `1514,1515/tcp` secara terbatas di `CT 100` agar log DMZ tetap masuk tanpa membuka akses ke Proxmox, dan memasang **Wazuh Agent** di 11 host/LXC.
+  - [x] **Step 3.3 — IPS Suricata, Uji Serangan, & Alert Telegram:** Memasang **Suricata `7.0.10` IPS (`NFQUEUE`)** di `traefik-01` (`512 MB` RAM), membuat portal uji di `dmz-web-01` + container penguji **`CT 303 (attacker)`** (`10.10.30.50`), menguji `nmap`, SQLi/XSS/LFI/`sqlmap`, dan `hydra` hingga terpetakan di **MITRE ATT&CK** Wazuh serta memicu alert real-time ke Telegram **`ProxMon`**.
+  - [ ] **Step 3.4 — Lanjutan *(Opsional)*:** Melengkapi uji OWASP (`A02`/`A10 SSRF`), audit kernel & hardening (`auditd` + `Lynis`), pemindaian **Trivy CI**, dan integrasi login dengan Active Directory (`DC01` → Keycloak).
 
 ---
 
@@ -213,21 +213,21 @@ proxmox-enterprise-homelab/
 ├── ansible/
 │   ├── ansible.cfg                  # Konfigurasi SSH & privilege escalation Ansible
 │   ├── requirements.yml             # Koleksi Ansible (`ansible.posix`, `community.general`, `netbox.netbox`)
-│   ├── bootstrap.yml                # Day-0 bootstrap user `sysadmin` via `root` pada LXC baru
+│   ├── bootstrap.yml                # Setup awal user `sysadmin` via `root` pada LXC baru
 │   ├── base-hardening.yml           # Wrapper playbook role `base_hardening`
 │   ├── logging.yml                  # Wrapper playbook role `promtail` & fix OpenSSL Debian 13
 │   ├── ssh-ca.yml                   # Wrapper playbook role `ssh_ca` (TrustedUserCAKeys Step-CA)
-│   ├── site.yml                     # Entrypoint Day-2 idempoten (3 role: `base_hardening`, `promtail`, `ssh_ca`)
+│   ├── site.yml                     # Playbook utama konfigurasi rutin (3 role: `base_hardening`, `promtail`, `ssh_ca`)
 │   ├── backup.yml                   # Deploy backup Restic terenkripsi & terdeduplikasi (`restic_backup`)
 │   ├── security-host.yml            # Hardening, Promtail, & SSH CA untuk host security (`ubuntus`)
 │   ├── wazuh-agent.yml              # Referensi IaC deploy/enroll role `wazuh_agent` ke host lab
-│   ├── netbox-seed.yml              # Wrapper playbook seeding inventaris NetBox SSOT
+│   ├── netbox-seed.yml              # Wrapper playbook seeding inventaris NetBox
 │   ├── netbox_inventory.yml         # Dynamic Inventory plugin `netbox.netbox.nb_inventory`
 │   ├── group_vars/                  # Template Ansible Vault (`all/vault.yml.example`)
 │   ├── roles/                       # Role modular (`base_hardening/`, `promtail/`, `ssh_ca/`, `restic_backup/`, `wazuh_agent/`)
 │   ├── scripts/                     # Helper script seeding API NetBox v4 (`seed_netbox.py`, 12 host)
 │   ├── infra-coverage.yml           # Coverage `node_exporter` `CT 100` & legacy `rsync` `pve-01`/`pve-02`
-│   ├── inventory.ini                # Inventory LXC Day-2 (ter-generate otomatis oleh Terraform)
+│   ├── inventory.ini                # Inventory host LXC (`sysadmin`, ter-generate otomatis oleh Terraform)
 │   └── inventory-infra.ini.example  # Template inventory node Proxmox, gateway (`CT 100`), & `security_nodes`
 ├── apps/
 │   └── dmz-portal/
