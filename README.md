@@ -23,35 +23,37 @@ Lab ini dibangun untuk mempraktikkan siklus lengkap pengelolaan infrastruktur se
 
 > **Prasyarat (Fase 0 — Admin Workstation):** Penyiapan WSL2 Ubuntu di Laptop 1, instalasi toolchain (`Terraform v1.17.2`, `Ansible 2.20.1`, `Packer v1.16.2`), dan struktur repository dengan `.gitignore` untuk melindungi file rahasia/state.
 
-### Tahap 1 — Isolasi Jaringan Edge, Proxmox HA Cluster, SDN VXLAN, & WireGuard `[x]`
-Membangun fondasi jaringan terisolasi, cluster 2-node, dan akses remote terenkripsi:
-- **Edge Isolation (`MikroTik hAP lite`, RouterOS `6.49.18`):** Registrasi MAC `ether1` di jaringan kantor, NAT `masquerade` untuk internet lab, blokir total trafik keluar dari lab ke `PRIVATE_OFFICE` (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), serta `DSTNAT` UDP `51820` menuju gateway VPN.
-- **Hypervisor & ZFS Replication (`pve-01`, `pve-02`):** Instalasi Proxmox VE 9.2 di VMware Workstation (`VMnet0` Bridged, non-VT-x, LXC-first), penyesuaian repository Debian 13 (`trixie`), pembatasan `zfs_arc_max = 1 GB`, penambahan disk ZFS `zfs-data` (`20 GB`/node), dan replikasi terjadwal setiap 5 menit (`*/5`).
-- **WireGuard & 3-Node Quorum (`CT 100` & `PC-Ops`):** Menjalankan WireGuard server di Privileged LXC `100` (`wg-gateway`, `10.10.10.10`) dengan `MASQUERADE`, serta VM Debian 12 `PC-Ops` (`10.10.99.3`) di VMware Workstation 15 sebagai **Corosync QDevice (Vote #3)** sehingga cluster memiliki `Total votes: 3` (`Quorum: 2`).
-- **Bypass VLAN Tag Stripping (`Proxmox SDN VXLAN`):** Karena driver NIC Windows 11 + VMware Bridged membuang tag VLAN 802.1Q, manajemen node memakai Hybrid Port `pvid=10` Untagged (`VLAN 10 MGMT`), sedangkan workload dipindahkan ke **Proxmox SDN VXLAN** (`labzone`, `vnet20`, `vnet30`, MTU `1450`) dengan `CT 100` sebagai router dan DHCP server (`dnsmasq`).
+### Tahap 1 — Isolasi Jaringan, Cluster Proxmox HA, SDN VXLAN, & WireGuard `[x]`
+Membangun fondasi jaringan yang terpisah dari kantor, cluster Proxmox 2-node, dan akses remote VPN:
+- **Isolasi Jaringan Kantor (`MikroTik hAP lite`, RouterOS `6.49.18`):** Router lab didaftarkan di jaringan kantor lewat MAC `ether1` dan memakai NAT `masquerade` agar lab bisa internetan, tetapi seluruh trafik keluar menuju IP privat kantor (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) diblokir (`DROP`). Port `51820/udp` diteruskan (`DSTNAT`) ke gateway VPN lab.
+- **Cluster 2-Node Proxmox & ZFS Replication (`pve-01`, `pve-02`):** Karena berjalan di laptop Windows 11 tanpa menghapus OS kantor dan VT-x terkunci oleh Core Isolation, Proxmox VE 9.2 diinstall di VMware Workstation (`VMnet0` Bridged) khusus untuk **LXC container**, memakai repo Debian 13 (`trixie`), batas cache `zfs_arc_max = 1 GB`, serta disk ZFS `zfs-data` (`20 GB`/node) untuk replikasi otomatis setiap 5 menit (`*/5`).
+- **Akses VPN WireGuard & Quorum 3 Suara (`CT 100` & `PC-Ops`):** Karena RouterOS v6 belum mendukung WireGuard, VPN server dipasang di LXC `100` (`wg-gateway`, `10.10.10.10`) dengan NAT `MASQUERADE`. Untuk menjaga quorum cluster 2-node tetap valid saat salah satu laptop mati, VM Debian 12 `PC-Ops` (`10.10.99.3`) di VMware Workstation 15 dihubungkan via WireGuard sebagai penengah (**Corosync QDevice / Vote #3**), sehingga total suara menjadi `3` (`Quorum: 2`).
+- **Mengatasi VLAN Tag Stripping (`Proxmox SDN VXLAN`):** Driver LAN Windows 11 + VMware Bridged membuang tag VLAN 802.1Q. Karena itu, jaringan manajemen memakai Hybrid Port `pvid=10` tanpa tag (`VLAN 10 MGMT`), sedangkan jaringan layanan (`vnet20` & `vnet30`, MTU `1450`) dijalankan di atas **Proxmox SDN VXLAN** dengan `CT 100` sebagai router dan DHCP server (`dnsmasq`).
 
 ### Tahap 2 — Infrastructure as Code (`Terraform`) & Hardening (`Ansible`) `[x]`
-Mengotomatiskan pembuatan container LXC dan standar keamanan OS:
-- **Declarative Provisioning (`terraform/`):** Konfigurasi [`terraform/main.tf`](./terraform/main.tf), [`terraform/variables.tf`](./terraform/variables.tf), dan [`terraform/outputs.tf`](./terraform/outputs.tf) (`bpg/proxmox`) membuat LXC pada storage `zfs-data`, menyuntikkan DNS internal (`10.10.20.10`) dan SSH public key, lalu otomatis menghasilkan [`ansible/inventory.ini`](./ansible/inventory.ini) dengan user Day-2 (`sysadmin`).
-- **Day-0 Bootstrap & Day-2 Idempotent Roles (`ansible/`):** Playbook [`ansible/bootstrap.yml`](./ansible/bootstrap.yml) (sekali pakai sebagai `root` pada LXC baru) menyiapkan akun `sysadmin` + sudo + SSH key, kemudian [`ansible/site.yml`](./ansible/site.yml) mengeksekusi 3 role modular (`base_hardening`, `promtail`, `ssh_ca`) secara idempoten (kompatibel dengan [`ansible/inventory.ini`](./ansible/inventory.ini) maupun **NetBox SSOT Dynamic Inventory** [`ansible/netbox_inventory.yml`](./ansible/netbox_inventory.yml)) serta mendukung secret terenkripsi via [`ansible/group_vars/all/vault.yml.example`](./ansible/group_vars/all/vault.yml.example).
-- **CI/CD Quality & Security Gate (`.github/workflows/ci.yml`):** GitHub Actions memvalidasi setiap perubahan dengan `terraform fmt/validate`, `tflint`, `ansible-lint`, `ansible-playbook --syntax-check`, `yamllint`, `docker compose config`, `promtool`, dan `gitleaks`.
+Mengotomatiskan pembuatan container LXC dan standar keamanan OS tanpa konfigurasi manual satu per satu:
+- **Pembuatan LXC Otomatis (`Terraform`):** Konfigurasi [`terraform/main.tf`](./terraform/main.tf), [`terraform/variables.tf`](./terraform/variables.tf), dan [`terraform/outputs.tf`](./terraform/outputs.tf) (`bpg/proxmox`) membuat container ke storage `zfs-data`, mengisi DNS internal (`10.10.20.10`) serta SSH public key, lalu otomatis menghasilkan daftar target di [`ansible/inventory.ini`](./ansible/inventory.ini).
+- **Setup Awal & Hardening OS (`Ansible`):** Dijalankan dalam dua tahap agar aman diulang kapan saja:
+  - *Setup awal container baru:* [`ansible/bootstrap.yml`](./ansible/bootstrap.yml) masuk sekali sebagai `root` untuk membuat user `sysadmin` (`sudo` + SSH key).
+  - *Konfigurasi keamanan & agent rutin:* [`ansible/site.yml`](./ansible/site.yml) login memakai `sysadmin` untuk menjalankan 3 modul: hardening SSH + firewall **UFW** + `node_exporter` (`base_hardening`), pengirim log (`promtail`), dan sertifikat SSH Step-CA (`ssh_ca`). Target host bisa dibaca dari [`ansible/inventory.ini`](./ansible/inventory.ini) atau langsung dari **NetBox** ([`ansible/netbox_inventory.yml`](./ansible/netbox_inventory.yml)), dengan data sensitif terenkripsi via [`vault.yml.example`](./ansible/group_vars/all/vault.yml.example).
+- **Pengecekan Kode Otomatis (`GitHub Actions CI`):** Setiap push dicek otomatis lewat [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) (`terraform fmt/validate`, `tflint`, `ansible-lint`, `--syntax-check`, `yamllint`, `docker compose config`, `promtool`, dan `gitleaks`).
 
-### Tahap 3 — Layanan Inti Internal (DNS, PKI/HTTPS, IPAM, & SSO) `[x]`
-Membangun layanan infrastruktur internal pada zona `VNet 20 (CORE-INFRA)` dan `VNet 30 (APP-DMZ)`:
-- **Step 3.1 — Internal DNS (`CT 202 dns-01`):** Deploy **Technitium DNS Server** (`10.10.20.10`) untuk authoritative zone `lab.internal`, dipadukan dengan **Windows NRPT** di Laptop 1 agar resolusi `.lab.internal` lewat WireGuard tidak mengganggu DNS kantor.
-- **Step 3.2 — Private PKI, HTTPS Reverse Proxy, & SSH CA (`CT 203 step-ca` & `CT 302 traefik-01`):** Deploy **Smallstep Step-CA** (`10.10.20.11:9000`) dengan ACME provisioner + **SSH User/Host CA** ([`ansible/ssh-ca.yml`](./ansible/ssh-ca.yml)) dan **Traefik v3.2.3** (`10.10.30.10`) untuk sertifikat HTTPS otomatis (`24 jam`, *auto-renew*) seluruh dashboard `*.lab.internal` serta proteksi Traefik Dashboard via `oauth2-proxy` `ForwardAuth`.
-- **Step 3.3 — IPAM & DCIM (`CT 204 netbox-01`):** Deploy **NetBox v4.7** di `pve-02` (`2 vCPU`, `2048 MB` RAM, `1024 MB` Swap) melalui `https://netbox.lab.internal` sebagai pencatat prefix subnet (`MGMT`, `CORE-INFRA`, `APP-DMZ`, `WIREGUARD`) dan inventaris host, terintegrasi dengan **Keycloak OIDC SSO** (`netbox-admin` → superuser).
-- **Step 3.4 — Centralized SSO/OIDC (`CT 205 sso-01`):** Deploy **Keycloak 26.0** (`https://sso.lab.internal`, Realm `lab`) sebagai Identity Provider terpusat untuk **Proxmox VE** (`dodi@keycloak`), **Grafana** (`grafana-admin`), **NetBox** (`netbox-admin`), dan **Traefik Dashboard** (`oauth2-proxy` + role `traefik-admin`).
+### Tahap 3 — Layanan Inti Internal (DNS, HTTPS/PKI, IPAM, & Login SSO) `[x]`
+Menyiapkan layanan pendukung internal pada jaringan `VNet 20 (CORE-INFRA)` dan `VNet 30 (APP-DMZ)`:
+- **Step 3.1 — DNS Internal & Split-DNS (`CT 202 dns-01`):** Menjalankan **Technitium DNS** (`10.10.20.10`) untuk menerjemahkan domain lokal `*.lab.internal`. Di Laptop 1, aturan **Windows NRPT** memastikan hanya domain `.lab.internal` yang diarahkan ke DNS lab lewat WireGuard tanpa mengganggu DNS kantor.
+- **Step 3.2 — Sertifikat HTTPS Otomatis & Reverse Proxy (`CT 203 step-ca` & `CT 302 traefik-01`):** **Smallstep Step-CA** (`10.10.20.11:9000`) bertindak sebagai penerbit sertifikat SSL internal (ACME) sekaligus penerbit sertifikat login SSH ([`ansible/ssh-ca.yml`](./ansible/ssh-ca.yml)). **Traefik v3.2.3** (`10.10.30.10`) menjadi gerbang HTTPS seluruh dashboard `*.lab.internal` dengan sertifikat yang diperbarui otomatis setiap 24 jam, serta melindungi Traefik Dashboard lewat login SSO (`oauth2-proxy`).
+- **Step 3.3 — Pencatatan IP & Aset Lab (`CT 204 netbox-01`):** Menjalankan **NetBox v4.7** di `pve-02` (`2 vCPU`, `2048 MB` RAM, `1024 MB` Swap) pada `https://netbox.lab.internal` untuk mencatat seluruh subnet (`MGMT`, `CORE-INFRA`, `APP-DMZ`, `WIREGUARD`) serta inventaris perangkat/container, terintegrasi dengan login SSO Keycloak (`netbox-admin`).
+- **Step 3.4 — Login Terpusat SSO (`CT 205 sso-01`):** Menjalankan **Keycloak 26.0** (`https://sso.lab.internal`, Realm `lab`) agar **Proxmox VE** (`dodi@keycloak`), **Grafana**, **NetBox**, dan **Traefik Dashboard** memakai satu akun terpusat sesuai role masing-masing.
 
-### Tahap 4 — Observability, Backup 3-2-1, & Chaos/DR Testing `[x]`
-Memastikan visibilitas layanan, cadangan data offsite, dan validasi ketahanan sistem:
-- **Step 4.1 — Internal White-Box Monitoring & Logging (`CT 206 mon-01`):** Stack [`compose/monitoring/docker-compose.yml`](./compose/monitoring/docker-compose.yml) di `pve-02` (`1536 MB` RAM) menjalankan **Prometheus** (12 target `node_exporter` termasuk `CT 100 wg-gateway` & `ubuntus` + `pve-exporter`), **Grafana** (`https://grafana.lab.internal`, dashboard `1860`, `10347`, & provisioned **Proxmox Restic Encrypted Offsite Backup**), **Alertmanager** (`InstanceDown`, `HighCpuUsage`, `HighMemoryUsage`, `HighDiskUsage`, `ResticBackupFailed`), dan **Grafana Loki** (`:3100`, TSDB v13, retensi `7 hari`) yang mengumpulkan log `systemd-journal`, **Traefik** JSON access log, dan **Nginx** dari seluruh 12 host via **Promtail** ([`ansible/logging.yml`](./ansible/logging.yml)).
-- **Step 4.2 — Out-of-Band Monitoring & Alerting (`PC-Ops`):** Menjalankan **Uptime Kuma** (`10.10.99.3:3001`) di luar cluster Proxmox agar tetap melapor saat seluruh cluster mati; baik Uptime Kuma maupun Alertmanager terhubung ke Bot Telegram **`ProxMon`**.
-- **Step 4.3 — Backup 3-2-1 (`vzdump` + Restic Encrypted Offsite):** Kombinasi ZFS live (`zfs-data`), snapshot backup lokal `vzdump` (`.tar.zst`, *Keep Last: 1*), dan backup **Restic** terenkripsi AES-256 + terdeduplikasi via SFTP/WireGuard dari kedua node (`pve-01` & `pve-02`) ke `PC-Ops:/backups/restic-repo` melalui `/usr/local/sbin/pve-restic-backup.sh` ([`ansible/backup.yml`](./ansible/backup.yml) & role `restic_backup`, dengan ekspor metrik `node_exporter` textfile ke Prometheus/Grafana).
-- **Step 4.4 — Chaos, DR, & Security Testing:**
-  - **Zero-Trust DMZ:** Memasang `iptables -I FORWARD -i eth2 ! -s 10.10.30.10 -d 10.10.10.0/24 -j DROP` di `CT 100` (mengecualikan `traefik-01`) dan menguji blokir dari `dmz-web-01` ke LAN kantor maupun Proxmox MGMT.
-  - **Restore Backup:** Menghapus paksa `CT 101` lalu memulihkannya penuh dari arsip `.tar.zst` ke `zfs-data`.
-  - **HA Failover:** Mematikan paksa `pve-02` saat `CT 101` aktif; `pve-01` otomatis menyalakan `CT 101` dalam **~2 menit (RTO ~120 detik)** dengan **RPO 5 menit** (ZFS Replication).
+### Tahap 4 — Monitoring, Log Terpusat, Backup 3-2-1, & Uji Kegagalan `[x]`
+Memastikan kondisi layanan selalu terpantau, data cadangan aman di luar cluster, dan sistem teruji saat terjadi gangguan:
+- **Step 4.1 — Monitoring Metrik & Log Terpusat (`CT 206 mon-01`):** Stack [`compose/monitoring/docker-compose.yml`](./compose/monitoring/docker-compose.yml) di `pve-02` (`1536 MB` RAM) menjalankan **Prometheus** (mengumpulkan metrik dari 12 host `node_exporter` + cluster `pve-exporter`), **Grafana** (`https://grafana.lab.internal`), **Alertmanager** (alert node mati, CPU/RAM/disk tinggi, atau backup gagal), dan **Grafana Loki** (`:3100`, retensi `7 hari`) yang mengumpulkan log `systemd-journal`, **Traefik**, dan **Nginx** dari 12 host melalui **Promtail** ([`ansible/logging.yml`](./ansible/logging.yml)).
+- **Step 4.2 — Monitoring dari Luar Cluster & Alert Telegram (`PC-Ops`):** Menjalankan **Uptime Kuma** (`10.10.99.3:3001`) di `PC-Ops` (di luar Proxmox), sehingga notifikasi gangguan tetap terkirim ke Bot Telegram **`ProxMon`** walaupun seluruh node Proxmox mati.
+- **Step 4.3 — Backup 3-2-1 (`vzdump` + Backup Terenkripsi `Restic`):** Menggabungkan live storage ZFS (`zfs-data`), snapshot harian lokal `vzdump` (`.tar.zst`), dan backup terenkripsi AES-256 + terdeduplikasi **Restic** via SFTP/WireGuard dari `pve-01` & `pve-02` ke `PC-Ops:/backups/restic-repo` ([`ansible/backup.yml`](./ansible/backup.yml)), lengkap dengan metrik status backup di Prometheus/Grafana.
+- **Step 4.4 — Uji Keamanan DMZ, Restore, & Failover HA:**
+  - **Isolasi Zero-Trust DMZ:** Aturan `iptables` di `CT 100` memblokir akses dari subnet DMZ ke manajemen Proxmox (`10.10.10.0/24`) kecuali Reverse Proxy `traefik-01` (dan port agent SIEM di Level 3). Uji dari `dmz-web-01` membuktikan LAN kantor (`100% packet loss`) dan Web UI Proxmox tidak bisa diakses.
+  - **Uji Restore Backup:** Menghapus paksa `CT 101` lalu memulihkannya kembali dari arsip `.tar.zst` ke `zfs-data`.
+  - **Uji HA Failover:** Mematikan paksa `pve-02` saat `CT 101` menyala; `pve-01` otomatis menyalakan ulang `CT 101` dalam **~2 menit (RTO ~120 detik)** dengan selisih data maksimal **5 menit** (**RPO 5 menit** sesuai replikasi ZFS).
 
 ### Roadmap Upgrade Lanjutan (`Level 1`–`Level 3`)
 
@@ -243,42 +245,6 @@ proxmox-enterprise-homelab/
 │       └── pve.yml.example          # Template credential API Proxmox untuk PVE Exporter
 └── packer/                          # Referensi direktori opsional untuk host dengan VT-x aktif
 ```
-
----
-
-## Panduan Replikasi & Keamanan Repository
-
-Seluruh file rahasia dan state lokal (`.env`, `*.tfvars`, `*.tfstate`, `alertmanager.yml`, `pve.yml`, `ansible/inventory-infra.ini`, `ansible/group_vars/all/vault.yml`, private SSH key, dan sertifikat) dikecualikan melalui [`.gitignore`](./.gitignore) dan digantikan template `*.example`.
-
-1. **Jaringan Edge:** Sesuaikan aturan firewall, static route, dan VLAN pada [`mikrotik/mikrotik-lab.rsc`](./mikrotik/mikrotik-lab.rsc) dengan subnet WAN lokal.
-2. **Provisioning Container (`Terraform`):**
-   ```bash
-   cd terraform
-   cp terraform.tfvars.example terraform.tfvars   # Isi endpoint API, token Proxmox & path SSH key
-   terraform init && terraform plan && terraform apply
-   ```
-3. **Bootstrap Day-0 & Konfigurasi Day-2 (`Ansible`):**
-   ```bash
-   cd ../ansible
-   export ANSIBLE_CONFIG="$PWD/ansible.cfg"
-   ansible-playbook -i inventory.ini bootstrap.yml
-   ansible-playbook -i inventory.ini site.yml
-   # Atau memakai NetBox Dynamic Inventory + Vault:
-   # ansible-playbook -i netbox_inventory.yml site.yml -e target_hosts=tags_lxc-managed --ask-vault-pass
-   ```
-4. **Backup Offsite Terenkripsi (`Restic`) & Host Security (`ubuntus`):**
-   ```bash
-   cp inventory-infra.ini.example inventory-infra.ini
-   cp group_vars/all/vault.yml.example group_vars/all/vault.yml && ansible-vault encrypt group_vars/all/vault.yml
-   ansible-playbook -i inventory-infra.ini backup.yml --ask-vault-pass
-   ansible-playbook -i inventory-infra.ini security-host.yml
-   ```
-5. **Stack Monitoring & Logging (`CT 206`):**
-   ```bash
-   cd ../compose/monitoring
-   cp .env.example .env && cp pve.yml.example pve.yml && cp alertmanager.yml.example alertmanager.yml
-   docker compose up -d
-   ```
 
 ---
 
